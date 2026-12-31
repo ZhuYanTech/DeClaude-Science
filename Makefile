@@ -1,4 +1,4 @@
-.PHONY: build prepare test check smoke package dmg
+.PHONY: build prepare test check-docs check smoke package dmg
 APP := dist/DeClaude Science.app
 VERSION := $(shell node -p "require('./npm/package.json').version")
 
@@ -58,7 +58,11 @@ package: dmg
 	node scripts/package.mjs
 	DCS_PACKAGE="$(CURDIR)/dist/zhuyan-tech-declaude-science-$(VERSION).tgz" go test -count=1 -run '^TestPackage$$' -v ./internal/update
 
-check: test package
+check-docs:
+	node scripts/check-docs.mjs
+	node --test scripts/check-docs.test.mjs
+
+check: check-docs test package
 
 smoke: prepare
 	DCS_SMOKE=1 go test -run '^TestWorkspace$$' -v -count=1 -timeout=25m .

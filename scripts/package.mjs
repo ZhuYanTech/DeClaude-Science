@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
-import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from 'node:fs';
+import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
 import {join, resolve} from 'node:path';
+import {publicLinks} from './check-docs.mjs';
 
 const dir = mkdtempSync(resolve('.build/pack-'));
 const app = 'DeClaude Science.app';
@@ -18,7 +19,8 @@ try {
   const src = join(dir, 'package');
   mkdirSync(home);
   cpSync('npm', src, {recursive: true});
-  cpSync('README.md', join(src, 'README.md'));
+  const readme = publicLinks(readFileSync('README.md', 'utf8'), 'README.md', 'v' + version);
+  writeFileSync(join(src, 'README.md'), readme);
   cpSync(join(root, app), join(src, app), {recursive: true});
   assert.equal(run(join(src, app, bin), ['--version']), title);
   const [pack] = JSON.parse(run('npm', ['pack', '--ignore-scripts', '--json', '--pack-destination', root], src));

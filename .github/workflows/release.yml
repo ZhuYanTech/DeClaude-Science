@@ -24,14 +24,18 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Test, build and install the npm archive
+      - name: Check final documentation, test, build and install
         run: |
           test "$(uname -m)" = arm64
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             test "$GITHUB_REF_NAME" = "v$(node -p "require('./npm/package.json').version")"
+            export RELEASE_TAG="$GITHUB_REF_NAME"
             git merge-base --is-ancestor HEAD origin/main
           fi
           make check
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            node scripts/check-docs.mjs --notes > dist/release-notes.md
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: github.ref_type == 'tag'
         with:
@@ -40,6 +44,7 @@ jobs:
             dist/*.tgz
             dist/*.zip
             dist/*.dmg
+            dist/release-notes.md
           if-no-files-found: error
           compression-level: 0
           overwrite: true
@@ -70,11 +75,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
+          version=${GITHUB_REF_NAME#v}
+          base="DeClaude-Science-$version-darwin-arm64"
+          files=("$base.dmg" "$base.zip" "zhuyan-tech-declaude-science-$version.tgz")
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release download "$GITHUB_REF_NAME" --pattern '*.tgz' --clobber
+            gh release download "$GITHUB_REF_NAME" --pattern '*.tgz' --pattern '*.zip' --pattern '*.dmg' --clobber
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag ./*.tgz ./*.zip ./*.dmg
+            {
+              printf '\n## SHA-256\n\n```text\n'
+              sha256sum "${files[@]}"
+              printf '```\n'
+            } >> release-notes.md
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-file release-notes.md "${files[@]}"
           fi
+          # Check every published digest, including on a retry that reuses a release.
+          gh release view "$GITHUB_REF_NAME" --json assets,isDraft,isPrerelease > "$RUNNER_TEMP/release.json"
+          for file in "${files[@]}"; do
+            expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
+            jq -e --arg file "$file" --arg hash "$expected" '
+              (.isDraft == false and .isPrerelease == false) and
+              any(.assets[]; .name == $file and .digest == $hash)
+            ' "$RUNNER_TEMP/release.json" >/dev/null
+          done
+          sha256sum "${files[@]}" > "$RUNNER_TEMP/SHA256SUMS"
       - name: Publish the exact release package to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -103,6 +126,11 @@ jobs:
                curl -fsS --max-time 60 "$url" -o "$RUNNER_TEMP/registry.tgz"; then
               cmp "$file" "$RUNNER_TEMP/registry.tgz"
               echo "Verified $name@$version on npm"
+              {
+                printf '## %s\n\nGitHub 三个附件的 SHA-256 已核对。npm latest 指向 %s，公网 tgz 与 GitHub 附件逐字节一致。\n\n```text\n' "$GITHUB_REF_NAME" "$version"
+                cat "$RUNNER_TEMP/SHA256SUMS"
+                printf '```\n'
+              } >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Waiting for npm index and tarball"
