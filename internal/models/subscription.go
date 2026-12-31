@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,7 +24,7 @@ func clientCommand(ctx context.Context, dir string, args ...string) (*exec.Cmd, 
 		return nil, err
 	}
 	for _, parent := range []string{"/Applications", filepath.Join(home, "Applications")} {
-		for _, app := range []string{"ChatGPT.app", "Codex.app"} {
+		for _, app := range []string{"Codex.app", "ChatGPT.app"} {
 			for _, rel := range []string{"codex-cli/CodexCLI.app/Contents/MacOS/codex", "codex"} {
 				bin := filepath.Join(parent, app, "Contents/Resources", rel)
 				if resolved, err := filepath.EvalSymlinks(bin); err != nil || resolved != bin {
@@ -40,7 +41,10 @@ func clientCommand(ctx context.Context, dir string, args ...string) (*exec.Cmd, 
 			}
 		}
 	}
-	return nil, errors.New("未找到经过签名验证的 ChatGPT 或 Codex 客户端")
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return nil, errors.New("Could not find a verified local Codex or ChatGPT app.")
 }
 
 func subscriptionCatalog(ctx context.Context) (Catalog, error) {
@@ -52,7 +56,7 @@ func subscriptionCatalog(ctx context.Context) (Catalog, error) {
 	defer os.RemoveAll(dir)
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	cmd, err := clientCommand(ctx, dir, "app-server", "--stdio", "--log-dir", dir, "--forced-login-method", "chatgpt")
+	cmd, err := clientCommand(ctx, dir, "app-server", "--stdio", "--log-dir", dir, "--forced-login-method", "chatgpt", "-c", `model_provider="openai"`)
 	if err != nil {
 		return catalog, err
 	}
@@ -64,10 +68,41 @@ func subscriptionCatalog(ctx context.Context) (Catalog, error) {
 	if err != nil {
 		return catalog, err
 	}
+	kill := cmd.Cancel
+	cmd.Cancel = func() error {
+		// A child of Codex can keep a pipe open past the lookup deadline.
+		out.Close()
+		in.Close()
+		return kill()
+	}
 	if err := cmd.Start(); err != nil {
-		return catalog, err
+		return catalog, errors.New("Could not start Codex. Update the local app and retry.")
 	}
 	defer func() { in.Close(); cancel(); cmd.Wait() }()
+	catalog, err = readSubscription(out, in, func() bool {
+		// Confirm a null RPC account with the same signed binary and profile.
+		// A failed or ambiguous status command is never a reason to sign out.
+		checkCtx, stop := context.WithTimeout(ctx, 3*time.Second)
+		defer stop()
+		check := exec.CommandContext(checkCtx, cmd.Path, "login", "status")
+		check.Env, check.Dir, check.WaitDelay = cmd.Env, cmd.Dir, cmd.WaitDelay
+		output, err := check.CombinedOutput()
+		var exit *exec.ExitError
+		return errors.As(err, &exit) && exit.ExitCode() == 1 && slices.Contains(strings.Split(string(output), "\n"), "Not logged in")
+	})
+	if ctx.Err() != nil && len(catalog.Models) == 0 {
+		return Catalog{}, errors.New("Codex did not respond in time. Please refresh.")
+	}
+	return catalog, err
+}
+
+var accountUnavailable = errors.New("Codex could not check your ChatGPT session. Please refresh in a moment.")
+var modelsUnavailable = errors.New("ChatGPT models are temporarily unavailable. Please refresh in a moment.")
+
+// A null account needs confirmation before suggesting sign-in. RPC
+// failures, a missing field and unknown account types are inconclusive.
+func readSubscription(out io.Reader, in io.Writer, signedOut func() bool) (Catalog, error) {
+	var catalog Catalog
 	scan := bufio.NewScanner(out)
 	scan.Buffer(make([]byte, 65536), 4<<20)
 	enc := json.NewEncoder(in)
@@ -81,24 +116,43 @@ func subscriptionCatalog(ctx context.Context) (Catalog, error) {
 			var msg struct {
 				ID     int
 				Result json.RawMessage
+				Error  json.RawMessage
 			}
 			if json.Unmarshal(scan.Bytes(), &msg) == nil && msg.ID == sequence {
-				return json.Unmarshal(msg.Result, result) == nil
+				return len(msg.Error) == 0 && !bytes.Equal(msg.Result, []byte("null")) && json.Unmarshal(msg.Result, result) == nil
 			}
 		}
 		return false
 	}
 	if !call("initialize", object{"clientInfo": object{"name": "declaude_science", "version": "1"}}, new(object)) || enc.Encode(object{"method": "initialized"}) != nil {
-		return catalog, errors.New("无法初始化本机模型目录")
+		return catalog, errors.New("Codex is temporarily unavailable. Please refresh in a moment.")
 	}
-	var account struct {
-		Account struct{ Type, PlanType string }
+	var status struct {
+		Account            json.RawMessage
+		RequiresOpenAIAuth *bool
 	}
-	if !call("account/read", object{"refreshToken": false}, &account) || account.Account.Type != "chatgpt" {
-		return catalog, errors.New("请先在本机 Codex 登录 ChatGPT")
+	if !call("account/read", object{"refreshToken": false}, &status) {
+		return catalog, accountUnavailable
 	}
-	if ValidID(account.Account.PlanType) {
-		catalog.Plan = account.Account.PlanType
+	if string(status.Account) == "null" {
+		if status.RequiresOpenAIAuth == nil || !*status.RequiresOpenAIAuth || !signedOut() {
+			return catalog, accountUnavailable
+		}
+		return catalog, errors.New("No ChatGPT session found. Sign in to ChatGPT in Codex, then refresh.")
+	}
+	var account struct{ Type, PlanType string }
+	if json.Unmarshal(status.Account, &account) != nil {
+		return catalog, accountUnavailable
+	}
+	switch account.Type {
+	case "chatgpt":
+		if ValidID(account.PlanType) {
+			catalog.Plan = account.PlanType
+		}
+	case "apiKey":
+		return catalog, errors.New("Codex is using an API key. Choose a ChatGPT account to use this subscription.")
+	default:
+		return catalog, accountUnavailable
 	}
 	params := object{"includeHidden": false, "modelProvider": "openai", "limit": 100}
 	for i := 0; i < 10; i++ {
@@ -110,8 +164,8 @@ func subscriptionCatalog(ctx context.Context) (Catalog, error) {
 			}
 			NextCursor string
 		}
-		if !call("model/list", params, &page) {
-			return catalog, errors.New("无法读取 ChatGPT 模型列表")
+		if !call("model/list", params, &page) || page.Data == nil {
+			return Catalog{}, modelsUnavailable
 		}
 		for _, entry := range page.Data {
 			if entry.Hidden || !ValidID(entry.ID) {
@@ -132,6 +186,9 @@ func subscriptionCatalog(ctx context.Context) (Catalog, error) {
 			break
 		}
 		params["cursor"] = page.NextCursor
+	}
+	if len(catalog.Models) == 0 {
+		return catalog, modelsUnavailable
 	}
 	type window struct {
 		UsedPercent, WindowDurationMins int
@@ -177,7 +234,7 @@ func subscriptionReply(ctx context.Context, p Profile, history []object, tools [
 			ext := map[string]string{"data:image/png": "png", "data:image/jpeg": "jpg", "data:image/webp": "webp", "data:image/gif": "gif"}[media]
 			image, err := base64.StdEncoding.DecodeString(data)
 			if !ok || err != nil || ext == "" {
-				return nil, errors.New("无法读取图片")
+				return nil, errors.New("Could not read the image attachment.")
 			}
 			count++
 			name := fmt.Sprintf("attachment-%d.%s", count, ext)
@@ -206,11 +263,11 @@ func subscriptionReply(ctx context.Context, p Profile, history []object, tools [
 	input, _ := json.Marshal(object{"conversation": history, "tools": tools})
 	cmd.Stdin = bytes.NewReader(append([]byte(instruction+"\n"), input...))
 	if err := cmd.Run(); err != nil {
-		return nil, errors.New("ChatGPT 请求失败，请检查登录状态或模型额度")
+		return nil, errors.New("The ChatGPT request failed. Check your connection and usage limits, then retry.")
 	}
 	b, err := os.ReadFile(answer)
 	if err != nil {
-		return nil, errors.New("无法读取 ChatGPT 回复")
+		return nil, errors.New("Could not read the ChatGPT reply.")
 	}
 	if len(tools) == 0 {
 		return []object{{"type": "text", "text": string(b)}}, nil
@@ -220,7 +277,7 @@ func subscriptionReply(ctx context.Context, p Profile, history []object, tools [
 		Requests []struct{ Tool, Input string }
 	}
 	if json.Unmarshal(b, &result) != nil {
-		return nil, errors.New("模型未按要求返回工具请求")
+		return nil, errors.New("The model returned an invalid tool response.")
 	}
 	var blocks []object
 	if result.Answer != "" {
@@ -228,7 +285,7 @@ func subscriptionReply(ctx context.Context, p Profile, history []object, tools [
 	}
 	for _, request := range result.Requests {
 		if !slices.ContainsFunc(tools, func(tool object) bool { return tool["name"] == request.Tool }) {
-			return nil, errors.New("未知工具")
+			return nil, errors.New("Unknown tool.")
 		}
 		block, err := toolUse("", request.Tool, request.Input)
 		if err != nil {

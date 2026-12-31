@@ -42,7 +42,7 @@ func TestWorkspace(t *testing.T) {
 		}
 	}))
 	defer api.Close()
-	link, stop, err := start(t.Context(), root, func(step string) { t.Log(step) })
+	link, stop, err := start(t.Context(), root, func(stage, step string, pct int) { t.Log(stage, step, pct) })
 	if err != nil {
 		t.Fatal(err)
 	}

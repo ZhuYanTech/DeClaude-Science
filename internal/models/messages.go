@@ -43,7 +43,7 @@ func forward(w http.ResponseWriter, r *http.Request, p Profile, key APIKey, prot
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 32<<20))
 	var input object
 	if err != nil || json.Unmarshal(body, &input) != nil || input["model"] != p.Model {
-		return errors.New("请求与已选择的模型不匹配")
+		return errors.New("The request does not match the selected model.")
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
 	defer cancel()
@@ -102,7 +102,7 @@ func forward(w http.ResponseWriter, r *http.Request, p Profile, key APIKey, prot
 		defer resp.Body.Close()
 		var output object
 		if json.NewDecoder(io.LimitReader(resp.Body, 32<<20)).Decode(&output) != nil {
-			return errors.New("模型回复格式错误")
+			return errors.New("The model returned an invalid response.")
 		}
 		blocks, stop, err = convertReply(output, usage)
 	}
@@ -110,7 +110,7 @@ func forward(w http.ResponseWriter, r *http.Request, p Profile, key APIKey, prot
 		return err
 	}
 	if len(blocks) == 0 {
-		return errors.New("模型返回了空回复")
+		return errors.New("The model returned an empty response.")
 	}
 	for _, b := range blocks {
 		if b["type"] == "tool_use" {
@@ -130,7 +130,7 @@ func conversation(input object, responses bool) ([]object, error) {
 	for _, msg := range objects(input["messages"]) {
 		role := str(msg["role"])
 		if role != "assistant" && role != "user" {
-			return nil, errors.New("不支持此消息角色")
+			return nil, errors.New("Unsupported message role.")
 		}
 		var parts, calls []object
 		flush := func() {
@@ -163,12 +163,12 @@ func conversation(input object, responses bool) ([]object, error) {
 			case "image", "document":
 				source, _ := b["source"].(object)
 				if source["type"] != "base64" {
-					return nil, errors.New("仅支持内嵌附件")
+					return nil, errors.New("Only embedded attachments are supported.")
 				}
 				uri := "data:" + str(source["media_type"]) + ";base64," + str(source["data"])
 				if b["type"] == "document" {
 					if source["media_type"] != "application/pdf" {
-						return nil, errors.New("不支持此文档类型")
+						return nil, errors.New("Unsupported document type.")
 					}
 					doc := object{"filename": "document.pdf", "file_data": uri}
 					if responses {
@@ -208,7 +208,7 @@ func conversation(input object, responses bool) ([]object, error) {
 		flush()
 	}
 	if len(history) == 0 {
-		return nil, errors.New("请求缺少会话内容")
+		return nil, errors.New("The request has no conversation history.")
 	}
 	return history, nil
 }
@@ -240,7 +240,7 @@ func providerInput(input object, history []object, responses bool) (object, []ob
 		}
 		name := str(tool["name"])
 		if !ValidID(name) || tool["input_schema"] == nil {
-			return nil, nil, errors.New("工具声明无效")
+			return nil, nil, errors.New("Invalid tool definition.")
 		}
 		fn := object{"name": name, "parameters": tool["input_schema"]}
 		if d := str(tool["description"]); d != "" {
@@ -256,7 +256,7 @@ func providerInput(input object, history []object, responses bool) (object, []ob
 		}
 	}
 	if choice["type"] == "tool" && !found || choice["type"] == "any" && len(tools) == 0 {
-		return nil, nil, errors.New("指定的工具无法由此模型调用")
+		return nil, nil, errors.New("This model cannot call the selected tool.")
 	}
 	if len(tools) > 0 {
 		out["tools"] = encoded
@@ -284,7 +284,7 @@ func toolUse(id, name, args string) (object, error) {
 	}
 	var values object
 	if !ValidID(name) || json.Unmarshal([]byte(args), &values) != nil || values == nil {
-		return nil, errors.New("模型返回了无效的工具请求")
+		return nil, errors.New("The model returned an invalid tool request.")
 	}
 	return object{"type": "tool_use", "id": id, "name": name, "input": values}, nil
 }

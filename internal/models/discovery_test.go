@@ -150,3 +150,53 @@ func TestAnonymousGatewayDiscovery(t *testing.T) {
 		t.Fatal("explicit preference was not isolated")
 	}
 }
+
+func TestCustomModelDuringDiscoveryAndOutage(t *testing.T) {
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/chat/completions" {
+			t.Errorf("unexpected request %s", r.URL.Path)
+		}
+		fmt.Fprint(w, `{"choices":[{"message":{"role":"assistant","content":"connected"},"finish_reason":"stop"}]}`)
+	}))
+	defer api.Close()
+
+	l := openLibrary(t, t.TempDir())
+	release := make(chan struct{})
+	started := make(chan string, 2)
+	l.detect = func(ctx context.Context, name string) (sourceResult, error) {
+		started <- name
+		select {
+		case <-release:
+			return sourceResult{}, errors.New("offline")
+		case <-ctx.Done():
+			return sourceResult{}, ctx.Err()
+		}
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
+	defer cancel()
+	l.StartDiscovery(ctx)
+	for range 2 {
+		select {
+		case <-started:
+		case <-ctx.Done():
+			t.Fatal("discovery blocked startup")
+		}
+	}
+	settings(t, l, command{Action: "save", Profile: Profile{Base: api.URL, Protocol: OpenAI, Model: "local"}}, 200)
+	id := l.items[0].ID
+	check := func() {
+		t.Helper()
+		w := send(l, id, `{"model":"local","messages":[{"role":"user","content":"hi"}]}`)
+		if ctx.Err() != nil || w.Code != 200 || !bytes.Contains(w.Body.Bytes(), []byte("connected")) {
+			t.Fatalf("custom model unavailable: %v %s", ctx.Err(), w.Body)
+		}
+	}
+	check()
+	close(release)
+	for _, name := range []string{Magpie, ChatGPT} {
+		if got := sourceStatus(t, l, "source", name); got.Problem != "offline" {
+			t.Fatal(got)
+		}
+	}
+	check()
+}

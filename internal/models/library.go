@@ -55,13 +55,13 @@ func Open(home string) (*Library, error) {
 		return l, nil
 	}
 	if err != nil || json.Unmarshal(raw, &l.items) != nil || l.items == nil {
-		return nil, errors.New("无法读取模型配置，请检查 declaude-models.json 及其权限")
+		return nil, errors.New("Could not read model settings. Check declaude-models.json and its permissions.")
 	}
 	seen := map[string]bool{}
 	for _, p := range l.items {
 		n, err := p.normalize()
 		if err != nil || n != p || seen[p.ID] || !strings.HasPrefix(p.ID, "dcs-") || !ValidID(p.ID) {
-			return nil, errors.New("模型配置无效，请检查 declaude-models.json")
+			return nil, errors.New("Invalid model settings. Check declaude-models.json.")
 		}
 		seen[p.ID] = true
 	}
@@ -72,16 +72,16 @@ func (p Profile) normalize() (Profile, error) {
 	p.Name = strings.TrimSpace(p.Name)
 	p.Model = strings.TrimSpace(p.Model)
 	if !ValidID(p.Model) || len(p.Name) > 120 || strings.ContainsAny(p.Name, "\r\n\t") {
-		return p, errors.New("请确认配置名称和模型 ID")
+		return p, errors.New("Check the profile name and model ID.")
 	}
 	if p.Protocol == ChatGPT {
 		if p.Base != "" || p.Auth != "" || p.KeyRequired || p.Effort != "" && (len(p.Effort) > 32 || !ValidID(p.Effort)) {
-			return p, errors.New("ChatGPT 配置无效")
+			return p, errors.New("Invalid ChatGPT settings.")
 		}
 		return p, nil
 	}
 	if p.Effort != "" || p.Auth != "" && p.Auth != Bearer && p.Auth != XAPIKey {
-		return p, errors.New("请检查认证方式或推理强度")
+		return p, errors.New("Check the authentication method and reasoning effort.")
 	}
 	var err error
 	switch p.Protocol {
@@ -90,7 +90,7 @@ func (p Profile) normalize() (Profile, error) {
 	case OpenAI, Responses, Anthropic:
 		p.Base, err = baseURL(p.Base, false)
 	default:
-		err = errors.New("请选择有效的接口协议")
+		err = errors.New("Choose a valid API type.")
 	}
 	return p, err
 }
@@ -135,7 +135,7 @@ func (l *Library) change(c command) error {
 	p := c.Profile
 	idx := slices.IndexFunc(next, func(a Profile) bool { return a.ID == p.ID })
 	if idx < 0 && (c.Action != "save" || p.ID != "") {
-		return errors.New("找不到配置，请刷新后再试")
+		return errors.New("Model profile not found. Refresh and retry.")
 	}
 	previous, key := Profile{}, ""
 	if idx >= 0 {
@@ -163,7 +163,7 @@ func (l *Library) change(c command) error {
 		p.KeyRequired = key != "" || previous.KeyRequired && previous.sameEndpoint(p) && !c.ClearKey
 		for i, a := range next {
 			if i != idx && p.sameRoute(a) {
-				return errors.New("此模型配置已存在")
+				return errors.New("This model profile already exists.")
 			}
 		}
 		if !previous.sameRoute(p) {
@@ -177,7 +177,7 @@ func (l *Library) change(c command) error {
 			next[idx] = p
 		}
 	default:
-		return errors.New("无效的配置操作")
+		return errors.New("Invalid model settings action.")
 	}
 	if err := l.persist(next); err != nil {
 		return err
@@ -197,11 +197,11 @@ func checkKey(p Profile, key string) error {
 		return nil
 	}
 	if p.Protocol == ChatGPT || len(key) > 4096 || strings.IndexFunc(key, func(r rune) bool { return r < 33 || r > 126 }) >= 0 {
-		return errors.New("密钥格式无效")
+		return errors.New("Invalid API key format.")
 	}
 	for _, v := range []string{p.Name, p.Base, p.Model, p.Effort} {
 		if strings.Contains(v, key) {
-			return errors.New("密钥不得出现在公开配置中")
+			return errors.New("Remove the API key from public settings fields.")
 		}
 	}
 	return nil
@@ -210,7 +210,7 @@ func checkKey(p Profile, key string) error {
 func (l *Library) persist(next []Profile) error {
 	data, err := json.Marshal(next)
 	if err != nil || len(data) > maxConfig {
-		return errors.New("模型配置过大")
+		return errors.New("Model settings exceed the size limit.")
 	}
 	f, err := os.CreateTemp(filepath.Dir(l.file), ".models-*")
 	if err != nil {

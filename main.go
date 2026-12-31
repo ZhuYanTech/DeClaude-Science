@@ -4,11 +4,13 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/ZhuYanTech/DeClaude-Science/internal/models"
@@ -18,32 +20,35 @@ import (
 	"github.com/egoist/mygo"
 )
 
-func appSupport() (string, error) {
+func userHome() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || !filepath.IsAbs(home) {
-		return "", errors.New("无法确定用户主目录")
+		return "", errors.New("Could not locate the home directory.")
 	}
-	return filepath.Join(home, "Library", "Application Support", shell.Product), nil
+	return home, nil
 }
 
-func start(ctx context.Context, support string, progress func(string)) (string, func(), error) {
-	work, err := workspace.New(support)
+func start(ctx context.Context, home string, report shell.Report) (string, func(), error) {
+	report("workspace", "Initializing workspace…", 0)
+	work, err := workspace.New(home)
 	if err != nil {
 		return "", nil, err
 	}
 	updates := update.New(ctx, work.Home, work.Stop, func() { mygo.App.Relaunch() })
-	if updates.Startup(progress) {
+	if updates.Startup(func(message string) { report("workspace", message, 0) }) {
 		return "", nil, nil
 	}
+	report("models", "Loading saved models…", 0)
 	library, err := models.Open(work.Home)
 	if err != nil {
 		return "", nil, err
 	}
+	// Optional sources report to Settings only, outside the startup sequence.
 	library.StartDiscovery(ctx)
 	mux := http.NewServeMux()
 	mux.Handle("POST /updates", updates)
 	mux.Handle("/", library.Handler())
-	link, err := work.Launch(ctx, mux, progress)
+	link, err := work.Launch(ctx, mux, report)
 	if err != nil {
 		return "", nil, err
 	}
@@ -68,7 +73,7 @@ func main() {
 		}
 		return
 	}
-	support, err := appSupport()
+	home, err := userHome()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return
@@ -96,15 +101,26 @@ func main() {
 			if ctx.Err() != nil {
 				return
 			}
-			mygo.Dialog.Message(mygo.MessageOptions{Parent: win, Message: "无法打开 " + shell.Product, Detail: err.Error()})
+			mygo.Dialog.Message(mygo.MessageOptions{Parent: win, Message: "Could not open " + shell.Product, Detail: err.Error()})
 			mygo.App.Quit()
 		}
-		page.OnDidFailLoad(func(*mygo.LoadError) { go showError(errors.New("工作区页面加载失败，请重新打开应用")) })
+		page.OnDidFailLoad(func(*mygo.LoadError) {
+			go showError(errors.New("The workspace page failed to load. Reopen the app to retry."))
+		})
+		ready := make(chan struct{})
+		var once sync.Once
+		page.OnDOMReady(func() { once.Do(func() { close(ready) }) })
+		page.LoadHTML(shell.StartupHTML(), "")
 		go func() {
-			link, stop, err := start(ctx, support, func(step string) {
-				if ctx.Err() == nil {
-					win.SetTitle(shell.Title + " · " + step)
-				}
+			select {
+			case <-ctx.Done():
+				done <- nil
+				return
+			case <-ready:
+			}
+			link, stop, err := start(ctx, home, func(stage, message string, percent int) {
+				values, _ := json.Marshal([]any{stage, message, percent})
+				_, _ = page.EvalContext(ctx, "window.dcsLaunch?.update(..."+string(values)+")")
 			})
 			done <- stop
 			if ctx.Err() != nil || (link == "" && err == nil) {
@@ -114,9 +130,8 @@ func main() {
 				showError(err)
 				return
 			}
-			win.SetTitle(shell.Title)
 			if page.LoadURL(link) != nil {
-				showError(errors.New("无法加载本地工作区"))
+				showError(errors.New("Could not load the local workspace."))
 			}
 		}()
 	})

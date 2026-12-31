@@ -5,10 +5,11 @@ import (
 	_ "embed"
 	"encoding/base64"
 	"fmt"
+	"strconv"
 	"strings"
 )
 
-const Version = "0.1.1"
+const Version = "0.1.2"
 const Product = "DeClaude Science"
 const Title = Product + " v" + Version
 
@@ -17,6 +18,28 @@ var routes string
 
 //go:embed adapter.cjs
 var adapter string
+
+//go:embed startup.html
+var startup string
+
+// The first window and the handoff page cannot request workspace assets.
+// Keep the same branded card on screen through all three documents.
+func startupView(step string) string {
+	return strings.NewReplacer(
+		"__ICON__", "data:image/png;base64,"+base64.StdEncoding.EncodeToString(icon192),
+		"__PRODUCT__", Product, "__VERSION__", Version, "__STEP__", step,
+	).Replace(startup)
+}
+
+func StartupHTML() string {
+	return `<!doctype html><html lang="en"><meta charset="utf-8"><title>` + Title +
+		`</title><body>` + startupView("Initializing workspace…") + "</body></html>"
+}
+
+func desktopScript() []byte {
+	view := startupView("Connecting to workspace…")
+	return []byte(adapter + "\n" + routes + "\nmodule.exports.startup = " + strconv.Quote(view) + ";\n")
+}
 
 //go:embed panel.js
 var panel string
@@ -72,10 +95,11 @@ func customize(web map[string][]byte) error {
 		delete(web, name+".br")
 		delete(web, name+".gz")
 	}
-	for _, name := range []string{"index.html", "manifest.webmanifest", "assets/index-hy9frvzd.js", "assets/ProjectSettings-kkg1tokm.js", "assets/ControlPanelModal-eydnf6zm.js"} {
+	for _, name := range []string{"index.html", "manifest.webmanifest", "assets/index-hy9frvzd.js", "assets/ProjectDashboard-o597fyhb.js", "assets/ProjectSettings-kkg1tokm.js", "assets/ControlPanelModal-eydnf6zm.js"} {
 		s := script{name: name, text: string(web[name])}
 		switch name {
 		case "index.html":
+			s.replace(`<div id="root"></div>`, startupView("Loading projects…")+`<div id="root"></div>`)
 			s.replace("<title>Claude Science</title>", "<title>"+Title+"</title>")
 		case "manifest.webmanifest":
 			s.replace(`"Claude Science"`, `"`+Title+`"`)
@@ -104,6 +128,15 @@ function DCSWordmark(`+wordmark+`){`)
 			s.replace(`style:{...cat,fontSize:e,lineHeight:1,letterSpacing:"-0.015em"},children:an`,
 				`style:{...cat,fontSize:t?e:"clamp(14px,4.1vw,16px)",whiteSpace:t?"nowrap":"normal",lineHeight:1,letterSpacing:"-0.015em"},children:an`)
 			s.replace("const c=e?`Claude ${e}`:\"Claude\",u=n?", "const c=e===\""+Product+"\"?e:e?`Claude ${e}`:\"Claude\",u=n?")
+		case "assets/ProjectDashboard-o597fyhb.js":
+			// Readiness belongs to the dashboard, independent of the model selector
+			// and background discovery. Also expose the dashboard's own error UI.
+			const dashboard = `const{dashboard:e,isLoading:a,error:s,refetch:c}=Js(),n=oe()`
+			s.replace(dashboard, `const{dashboard:e,isLoading:a,error:s,refetch:c}=Js();
+l.useLayoutEffect(()=>{
+  if (!a || s) window.dcsLaunch?.close();
+}, [a,s]);
+const n=oe()`)
 		case "assets/ProjectSettings-kkg1tokm.js":
 			s.replace("if(!a)return v;const m=()=>_e();", "if(a?.api_mode||!a)return v;const m=()=>_e();")
 		case "assets/ControlPanelModal-eydnf6zm.js":
@@ -123,7 +156,9 @@ func settings(s *script) {
 	// Keep the original Model section, selectors, callbacks and organization
 	// locks. Use a settings tab like Network, without routing to a plugin.
 	s.replace(`const Pt={general:"General",`, `const Pt={model:"Model",general:"General",`)
-	anchor := `We&&e.jsx("li",{children:e.jsx(Le,{active:E==="network"`
+	s.replace(`label:"Commercial use (default)"`, `label:"Commercial use"`)
+	s.replace(`label:"Non-commercial use"`, `label:"Non-commercial use (default)"`)
+	anchor := `["skills","connectors","agents","memory","compute"].map(p=>ms(p))`
 	s.replace(anchor, `e.jsx("li",{children:e.jsx(Le,{active:E==="model",icon:"Shapes",onClick:()=>de("model"),"data-testid":"settings-tab-model",children:"Model"})}),`+anchor)
 	block := s.cut(`e.jsxs(me,{title:"Model",children:[e.jsx(oi,{}),`, `e.jsxs(me,{title:"Notifications",`)
 	s.replace(`e.jsx("div",{className:E==="general"?"":"hidden",children:An})`,

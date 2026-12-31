@@ -48,7 +48,7 @@ func ValidID(id string) bool {
 }
 
 func baseURL(raw string, gateway bool) (string, error) {
-	invalid := errors.New("请填写 HTTPS 服务地址或本机回环地址，不要包含接口名、凭据或查询参数")
+	invalid := errors.New("Enter an HTTPS or loopback base URL without an endpoint, credentials or query parameters.")
 	raw = strings.TrimSpace(raw)
 	if !strings.Contains(raw, "://") {
 		raw = "http://" + raw
@@ -92,7 +92,7 @@ func (key APIKey) call(ctx context.Context, protocol, address string, payload []
 	}
 	req, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(payload))
 	if err != nil {
-		return nil, errors.New("服务地址无效")
+		return nil, errors.New("Invalid service URL.")
 	}
 	req.Header.Set("Accept", "application/json")
 	if payload != nil {
@@ -110,11 +110,11 @@ func (key APIKey) call(ctx context.Context, protocol, address string, payload []
 	}
 	resp, err := remote.Do(req)
 	if err != nil {
-		return nil, errors.New("无法连接模型服务，请检查地址和网络")
+		return nil, errors.New("Could not reach the model service. Check the URL and your connection.")
 	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		resp.Body.Close()
-		return nil, errors.New("模型服务返回 " + http.StatusText(resp.StatusCode) + "，请检查地址、授权和参数")
+		return nil, errors.New("Model service error: " + http.StatusText(resp.StatusCode) + ". Check the URL, authentication and parameters.")
 	}
 	return resp, nil
 }
@@ -129,7 +129,7 @@ func (key APIKey) ProviderCatalog(ctx context.Context, base, protocol string) ([
 	defer resp.Body.Close()
 	var payload struct{ Data []struct{ ID string } }
 	if json.NewDecoder(io.LimitReader(resp.Body, 4<<20)).Decode(&payload) != nil {
-		return nil, errors.New("模型目录格式不正确")
+		return nil, errors.New("The model catalog has an invalid format.")
 	}
 	ids := []string{}
 	known := map[string]bool{}
@@ -140,7 +140,7 @@ func (key APIKey) ProviderCatalog(ctx context.Context, base, protocol string) ([
 		}
 	}
 	if len(ids) == 0 {
-		return nil, errors.New("模型目录为空")
+		return nil, errors.New("The model catalog is empty.")
 	}
 	return ids, nil
 }
@@ -199,7 +199,7 @@ func verifyGateway(ctx context.Context, address string) (gatewayInfo, error) {
 	}
 	if json.NewDecoder(io.LimitReader(res.Body, 65536)).Decode(&meta) != nil || meta.Name != "magpie" || !ValidID(meta.Version) ||
 		!slices.Contains(meta.APIs, "/v1/messages") && !slices.Contains(meta.APIs, "/v1/chat/completions") {
-		return result, errors.New("未识别到本机 Magpie 服务")
+		return result, errors.New("Could not find a local Magpie service.")
 	}
 	return gatewayInfo{Base: base, Version: meta.Version, Messages: slices.Contains(meta.APIs, "/v1/messages")}, nil
 }

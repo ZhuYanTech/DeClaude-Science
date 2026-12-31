@@ -4,9 +4,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
-	"crypto/sha256"
+	"context"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -24,17 +23,6 @@ const (
 	archiveStart = 106799255
 )
 
-func ReadSource() ([]byte, error) {
-	raw, err := os.ReadFile(Source)
-	if err != nil {
-		return nil, errors.New("请先安装 Claude Science 0.1.76 到应用程序目录")
-	}
-	if fmt.Sprintf("%x", sha256.Sum256(raw)) != sourceHash {
-		return nil, errors.New("需要 Claude Science 0.1.76 (806773b6) 的 Apple Silicon 版本")
-	}
-	return raw, nil
-}
-
 // Build an isolated local-provider entry. The browser still exchanges the
 // workspace's own single-use nonce for a session, and no cloud identity is
 // asserted. Never pass workspace requests to a remote account resolver.
@@ -45,6 +33,9 @@ func adaptEntry(raw []byte) error {
 	slot := raw[entryStart:entryEnd]
 	s := script{name: "0.1.76 desktop entry", text: string(slot)}
 	s.replace("Ft=import.meta.require;", `Ft=import.meta.require;const dcsDesktop=Ft(Ft("path").join(Ft("path").dirname(process.execPath),"desktop.cjs"));`)
+	// Both effectiveIntent and GET /api/preferences/use-intent fall back to
+	// rHt only when no explicit use-intent declaration exists.
+	s.replace(`var rHt="commercial";`, `var rHt="noncommercial";`)
 	s.replace("oLt=aLt.homedir();", "oLt=process.env.DCS_HOME;")
 	s.replace(`function MVd(){`, `function MVd(){return bl.join(bl.dirname(process.execPath),"web");`)
 	s.replace(`e.get("/api/preferences/host-home",`, `dcsDesktop.mount(e,mN),e.get("/api/preferences/host-home",`)
@@ -66,7 +57,7 @@ func adaptEntry(raw []byte) error {
 		{"function KA(e,t,n,r,o){", "function FVl(e,t,n){", "function KA(){return dcsDesktop.model()}"},
 		{"async function Vln(e,t){", "function tyt(){", "async function Vln(e,t){ln(x1s.extend({user:Cn}),t);return dcsDesktop.list()}"},
 		{"async function _$i(e,t){", "async function y$i(e,t){", "async function _$i(e,t){return dcsDesktop.select(ln(v1s.extend({user:Cn}),t))}"},
-		{"function Q7f(e,t,n){", "function sul(e,t){", `function Q7f(){return '<script>addEventListener("DOMContentLoaded",()=>document.querySelector("#op-signin form")?.requestSubmit(),{once:true})</script>'}`},
+		{"function Q7f(e,t,n){", "function sul(e,t){", `function Q7f(){return dcsDesktop.startup+'<script>addEventListener("DOMContentLoaded",()=>document.querySelector("#op-signin form")?.requestSubmit(),{once:true})</script>'}`},
 	} {
 		s.cut(piece.from, piece.to)
 		s.replace(piece.to, piece.body+piece.to)
@@ -75,7 +66,7 @@ func adaptEntry(raw []byte) error {
 		return s.err
 	}
 	if len(s.text) > len(slot) {
-		return errors.New("内核入口超过原始长度")
+		return errors.New("The runtime entry is too large.")
 	}
 	copy(slot, s.text+strings.Repeat(" ", len(slot)-len(s.text)))
 	return nil
@@ -106,7 +97,7 @@ func webFiles(raw []byte) (map[string][]byte, error) {
 			continue
 		}
 		if !fs.ValidPath(key) || web[key] != nil {
-			return nil, errors.New("异常前端资源路径")
+			return nil, errors.New("Invalid workspace resource path.")
 		}
 		web[key], err = io.ReadAll(archive)
 		if err != nil {
@@ -119,11 +110,12 @@ func webFiles(raw []byte) (map[string][]byte, error) {
 	return web, nil
 }
 
-func Build(dir string) error {
-	raw, err := ReadSource()
+func Build(ctx context.Context, dir, home string, report Report) error {
+	raw, err := runtimeSource(ctx, home, Source, runtimeURL, report)
 	if err != nil {
 		return err
 	}
+	report("runtime", "Preparing local components…", 0)
 	if err := adaptEntry(raw); err != nil {
 		return err
 	}
@@ -140,7 +132,7 @@ func Build(dir string) error {
 			return err
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "desktop.cjs"), []byte(adapter+"\n"+routes), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "desktop.cjs"), desktopScript(), 0600); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, "claude-science"), raw, 0700)

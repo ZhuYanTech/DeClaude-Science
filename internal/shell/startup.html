@@ -1,0 +1,121 @@
+<style>
+  /* Dimensions and colors follow the desktop startCard in screens.js. */
+  #dcs-start {
+    --paper: #f9f9f7; --card: #fff; --ink: #0b0b0b; --secondary: #52514e;
+    --muted: #898781; --line: rgb(11 11 11 / 10%); --clay: #d97757;
+    --shadow: rgb(11 11 11 / 8%);
+    position: fixed; inset: 0; z-index: 2147483646;
+    display: grid; place-items: center; overflow: auto; padding: 16px;
+    background: var(--paper); color: var(--ink); text-align: center;
+    font: 14px/20px "Anthropic Sans", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  @media (prefers-color-scheme: dark) {
+    #dcs-start {
+      --paper: #0b0b0b; --card: #1a1a19; --ink: #f0efec; --secondary: #c3c2b7;
+      --line: rgb(255 255 255 / 10%); --shadow: rgb(0 0 0 / 24%);
+    }
+  }
+  #dcs-start .dcs-card {
+    box-sizing: border-box; width: min(384px, 100%); padding: 56px 40px;
+    display: flex; align-items: center; flex-direction: column;
+    border-radius: 32px; background: var(--card);
+    box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgb(11 11 11 / 6%), 0 2px 8px var(--shadow);
+  }
+  #dcs-start .dcs-mark {
+    width: 76px; height: 76px; margin-bottom: 28px; isolation: isolate;
+    border-radius: 23.61%; overflow: hidden;
+    background: linear-gradient(var(--clay), #db6843);
+  }
+  #dcs-start .dcs-mark img { display: block; width: 100%; height: 100%; mix-blend-mode: lighten }
+  #dcs-start .dcs-name {
+    margin: 0 0 6px -.1em; color: var(--ink);
+    font: 500 28px/1 "Anthropic Serif", ui-serif, Georgia, serif;
+    font-optical-sizing: auto; font-feature-settings: "ss01", "dlig"; white-space: nowrap;
+  }
+  #dcs-start .dcs-version { line-height: 14px; letter-spacing: .02em; color: var(--muted) }
+  #dcs-start .dcs-status {
+    display: flex; position: relative; align-items: center; justify-content: center;
+    width: 100%; height: 40px; margin-top: 64px; gap: 8px; color: var(--secondary);
+  }
+  #dcs-step { min-width: 0; text-wrap: balance; overflow-wrap: anywhere }
+  #dcs-detail {
+    position: absolute; inset: 100% 0 auto; font-size: 13px; line-height: 18px;
+    font-variant-numeric: tabular-nums; text-wrap: balance;
+  }
+  #dcs-start .dcs-ring { position: relative; flex: none; width: 12px; height: 12px }
+  #dcs-start .dcs-ring::before, #dcs-start .dcs-ring::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+  }
+  #dcs-start .dcs-ring::before { border: 1.5px solid var(--line) }
+  #dcs-start .dcs-ring::after {
+    background: conic-gradient(transparent 40%, var(--clay));
+    --cutout: radial-gradient(farthest-side, transparent calc(100% - 1.75px), #000 calc(100% - 1.25px));
+    -webkit-mask: var(--cutout); mask: var(--cutout);
+    animation: dcs-spin 1s linear infinite;
+  }
+  @keyframes dcs-spin { to { transform: rotate(360deg) } }
+  @media (prefers-reduced-motion: reduce) {
+    #dcs-start .dcs-ring::after { animation: none }
+  }
+  @media (max-width: 415px), (max-height: 405px) {
+    #dcs-start .dcs-card { padding: 32px 16px 48px }
+    #dcs-start .dcs-name { font-size: clamp(18px, 7vw, 28px) }
+    #dcs-start .dcs-status { margin-top: 32px }
+  }
+  @media (max-width: 359px) {
+    #dcs-start .dcs-card { padding-inline: 12px }
+    #dcs-start .dcs-status { font-size: 13px; gap: 6px }
+    #dcs-detail { font-size: 12px }
+  }
+</style>
+<div id="dcs-start">
+  <div class="dcs-card">
+    <div class="dcs-mark"><img alt="" width="76" height="76" src="__ICON__"></div>
+    <div class="dcs-name">__PRODUCT__</div>
+    <div class="dcs-version">v__VERSION__</div>
+    <div class="dcs-status" role="status" aria-live="polite" aria-atomic="true">
+      <span class="dcs-ring" aria-hidden="true"></span>
+      <span id="dcs-step">__STEP__</span>
+      <span id="dcs-detail"></span>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const screen = document.getElementById('dcs-start');
+  const line = document.getElementById('dcs-step');
+  const detail = document.getElementById('dcs-detail');
+  const pending = [];
+  let timer, fallback;
+  // Pace rapid steps visually only. Never delay navigation or queue up every
+  // download percentage while a previous step is still on screen.
+  function advance() {
+    timer = undefined;
+    if (!pending.length) return;
+    const {stage, message} = pending.shift();
+    const [label, note = ''] = message.split('\n', 2);
+    if (line.textContent !== label) line.textContent = label;
+    detail.textContent = note;
+    if (stage !== 'download' || pending.length) timer = setTimeout(advance, 260);
+  }
+  function update(stage, message) {
+    if (stage === 'download' && pending.at(-1)?.stage === 'download') {
+      pending.pop();
+    }
+    pending.push({stage, message});
+    if (timer === undefined) advance();
+  }
+  function close() {
+    clearTimeout(timer);
+    clearTimeout(fallback);
+    screen.remove();
+    delete window.dcsLaunch;
+  }
+  window.dcsLaunch = {update, close};
+  if (location.protocol === 'http:') {
+    // Reveal recovery controls even if the dashboard never mounts.
+    fallback = setTimeout(close, 12000);
+  }
+})();
+</script>

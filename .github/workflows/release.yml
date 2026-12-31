@@ -39,6 +39,7 @@ jobs:
           path: |
             dist/*.tgz
             dist/*.zip
+            dist/*.dmg
           if-no-files-found: error
           compression-level: 0
           overwrite: true
@@ -72,7 +73,7 @@ jobs:
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release download "$GITHUB_REF_NAME" --pattern '*.tgz' --clobber
           else
-            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag ./*.tgz ./*.zip
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes-from-tag ./*.tgz ./*.zip ./*.dmg
           fi
       - name: Publish the exact release package to npm
         env:

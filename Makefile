@@ -1,4 +1,4 @@
-.PHONY: build prepare test check smoke package
+.PHONY: build prepare test check smoke package dmg
 APP := dist/DeClaude Science.app
 VERSION := $(shell node -p "require('./npm/package.json').version")
 
@@ -46,7 +46,15 @@ test: prepare
 	go test -race -count=1 ./...
 	go vet ./...
 
-package: build
+.build/dmg-tools/.ready: scripts/dmg-requirements.txt
+	python3 -m venv .build/dmg-tools
+	.build/dmg-tools/bin/python -m pip install --disable-pip-version-check -r $<
+	touch $@
+
+dmg: build .build/dmg-tools/.ready
+	.build/dmg-tools/bin/python scripts/dmg.py
+
+package: dmg
 	node scripts/package.mjs
 	DCS_PACKAGE="$(CURDIR)/dist/zhuyan-tech-declaude-science-$(VERSION).tgz" go test -count=1 -run '^TestPackage$$' -v ./internal/update
 

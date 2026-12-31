@@ -23,7 +23,7 @@ func TestPinnedAssets(t *testing.T) {
 	if _, err := os.Stat(Source); errors.Is(err, os.ErrNotExist) {
 		t.Skip("requires Claude Science 0.1.76 installed in /Applications")
 	}
-	raw, err := ReadSource()
+	raw, err := readInstalled(Source)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,17 +34,29 @@ func TestPinnedAssets(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts := map[string][]byte{"adapter": []byte(adapter + "\n" + routes), "entry": raw[entryStart:entryEnd]}
-	for _, base := range []string{"assets/index-hy9frvzd", "assets/ProjectSettings-kkg1tokm", "assets/ControlPanelModal-eydnf6zm"} {
+	scripts := map[string][]byte{"adapter": desktopScript(), "entry": raw[entryStart:entryEnd]}
+	for _, base := range []string{"assets/index-hy9frvzd", "assets/ProjectDashboard-o597fyhb", "assets/ProjectSettings-kkg1tokm", "assets/ControlPanelModal-eydnf6zm"} {
 		if len(files[base+".js.br"]) > 0 || len(files[base+".js.gz"]) > 0 {
 			t.Fatal(base)
 		}
 		scripts[base] = files[base+".js"]
 	}
-	if len(scripts) != 5 || !bytes.Contains(files["index.html"], []byte(Title)) {
+	if len(scripts) != 6 || !bytes.Contains(files["index.html"], []byte(Title)) {
 		t.Fatal("missing scripts or title")
 	}
 	checkBrand(t, files, scripts["assets/index-hy9frvzd"])
+	settings := string(scripts["assets/ControlPanelModal-eydnf6zm"])
+	model := strings.Index(settings, `"settings-tab-model"`)
+	if model < 0 || model >= strings.Index(settings, `["skills","connectors","agents","memory","compute"]`) ||
+		!strings.Contains(settings, "Non-commercial use (default)") || !bytes.Contains(scripts["entry"], []byte(`var rHt="noncommercial";`)) {
+		t.Fatal("unexpected capabilities order or licensing default")
+	}
+	if !bytes.Contains(files["index.html"], []byte(startupView("Loading projects…"))) {
+		t.Fatal("missing startup card on the projects page")
+	}
+	if !bytes.Contains(scripts["assets/ProjectDashboard-o597fyhb"], []byte("if (!a || s) window.dcsLaunch?.close()")) {
+		t.Fatal("dashboard handoff must be independent of model queries")
+	}
 	for name, script := range scripts {
 		kind := "module"
 		if name == "adapter" {
@@ -81,5 +93,71 @@ func checkBrand(t *testing.T, files map[string][]byte, main []byte) {
 	}
 	if !bytes.Contains(main, []byte(`aat="./icon-192.png"`)) || bytes.Count(main, []byte(`"declaude-brand"`)) != 1 {
 		t.Fatal("missing or duplicated title icon")
+	}
+}
+
+func TestStartupCard(t *testing.T) {
+	for name, view := range map[string]string{
+		"window":     StartupHTML(),
+		"connection": startupView("Connecting to workspace…"),
+		"projects":   startupView("Loading projects…"),
+	} {
+		for _, want := range []string{`class="dcs-card"`, `class="dcs-ring"`, `id="dcs-step"`, `id="dcs-detail"`,
+			`>` + Product + `<`, `>v` + Version + `<`, `src="data:image/png;base64,` + base64.StdEncoding.EncodeToString(icon192) + `"`} {
+			if strings.Count(view, want) != 1 {
+				t.Fatalf("%s: missing or repeated %.45s", name, want)
+			}
+		}
+		if strings.Contains(view, "__STEP__") || strings.Contains(view, "data-row=") || strings.Contains(view, "h-20 w-20") {
+			t.Fatalf("%s: unexpected launch markup", name)
+		}
+	}
+}
+
+// Run the embedded script against a deterministic clock, including a download
+// that finishes before the last startup step has rotated off the screen.
+func TestLaunchSequence(t *testing.T) {
+	view := StartupHTML()
+	_, script, ok := strings.Cut(view, "<script>")
+	if !ok {
+		t.Fatal("missing progress script")
+	}
+	script, _, _ = strings.Cut(script, "</script>")
+	cmd := exec.Command("node", "--input-type=commonjs")
+	cmd.Stdin = strings.NewReader(`
+const assert = require('node:assert/strict');
+const window = {}, location = {protocol:'about:'};
+const seen = [], detail = {}, timers = new Map();
+let next = 0, removed = false;
+const setTimeout = fn => { timers.set(++next, fn); return next };
+const clearTimeout = id => timers.delete(id);
+const document = {getElementById(id) {
+  if (id === 'dcs-start') return {remove(){ removed = true }};
+  if (id === 'dcs-detail') return detail;
+  assert.equal(id,'dcs-step');
+  return {set textContent(value) { seen.push(value) }};
+}};
+` + script + `
+const launch = window.dcsLaunch;
+launch.update('workspace','initialize');
+launch.update('models','saved');
+for (let n=0; n<=100; n++) launch.update('download',n+'%');
+launch.update('runtime','verify');
+launch.update('workspace','connect');
+for (const [id, fn] of timers) { timers.delete(id); fn(); }
+assert.deepEqual(seen,['initialize','saved','100%','verify','connect']);
+launch.update('download','Downloading Claude Science from npm\n99.0 / 198.0 MiB · 50%');
+assert.equal(seen.at(-1),'Downloading Claude Science from npm');
+assert.equal(detail.textContent,'99.0 / 198.0 MiB · 50%');
+launch.update('download','Downloading Claude Science from npm\n198.0 / 198.0 MiB · 100%');
+assert.equal(detail.textContent,'198.0 / 198.0 MiB · 100%');
+launch.update('runtime','check');
+assert.equal(detail.textContent,'');
+assert.equal(seen.at(-1),'check');
+launch.close();
+assert(removed && !window.dcsLaunch && !timers.size);
+`)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
 	}
 }

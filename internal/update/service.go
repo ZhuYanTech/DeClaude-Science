@@ -72,7 +72,7 @@ func (s *Service) Startup(progress func(string)) bool {
 	if !s.state.Auto {
 		return false
 	}
-	progress("正在检查更新")
+	progress("Checking for updates")
 	return s.run("auto", "", progress)
 }
 
@@ -96,7 +96,7 @@ func (s *Service) run(action, expected string, progress func(string)) bool {
 		s.set("available", r.Version, nil)
 	default:
 		if progress != nil {
-			progress("正在安装 v" + r.Version)
+			progress("Installing v" + r.Version)
 		}
 		target, err := s.target()
 		if err == nil {
