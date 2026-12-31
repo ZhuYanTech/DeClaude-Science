@@ -47,7 +47,7 @@ jobs:
     needs: check
     if: github.event_name == 'push' && github.ref_type == 'tag' && !github.event.deleted
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: write
       id-token: write
@@ -80,19 +80,31 @@ jobs:
         run: |
           version=${GITHUB_REF_NAME#v}
           file="zhuyan-tech-declaude-science-$version.tgz"
-          name="@zhuyan-tech/declaude-science"
           expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
-          if existing=$(npm view "$name@$version" dist.integrity --prefer-online 2> "$RUNNER_TEMP/npm-check"); then
-            test "$existing" = "$expected"
-          else
-            grep -q E404 "$RUNNER_TEMP/npm-check" || { cat "$RUNNER_TEMP/npm-check"; exit 1; }
-            npm publish "./$file" --ignore-scripts --access public --provenance
-          fi
-          for delay in 0 5 10 20 30; do
-            sleep "$delay"
-            if [[ "$(npm view "$name@latest" dist.integrity --prefer-online)" == "$expected" ]]; then
+          # A version can be visible before the package index has propagated.
+          metadata="$RUNNER_TEMP/version.json"
+          status=$(curl -sS --max-time 30 -o "$metadata" -w '%{http_code}' "https://registry.npmjs.org/@zhuyan-tech%2fdeclaude-science/$version")
+          case "$status" in
+            200) test "$(jq -r '.dist.integrity' "$metadata")" = "$expected" ;;
+            404) npm publish "./$file" --ignore-scripts --access public --provenance ;;
+            *) echo "Unexpected npm status: $status"; exit 1 ;;
+          esac
+      - name: Verify the public index and downloaded archive
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          file="zhuyan-tech-declaude-science-$version.tgz"
+          name="@zhuyan-tech/declaude-science"
+          url="https://registry.npmjs.org/$name/-/declaude-science-$version.tgz"
+          expected="sha512-$(openssl dgst -sha512 -binary "$file" | openssl base64 -A)"
+          deadline=$((SECONDS+900))
+          while (( SECONDS < deadline )); do
+            if [[ "$(npm view "$name@latest" dist.integrity --prefer-online --fetch-retries=0 --fetch-timeout=15000 2>/dev/null)" == "$expected" ]] &&
+               curl -fsS --max-time 60 "$url" -o "$RUNNER_TEMP/registry.tgz"; then
+              cmp "$file" "$RUNNER_TEMP/registry.tgz"
               echo "Verified $name@$version on npm"
               exit 0
             fi
+            echo "Waiting for npm index and tarball"
+            sleep 20
           done
           exit 1

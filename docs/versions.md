@@ -41,3 +41,4 @@
 ### AI 执行记录 · [本版详情](versions/v0.1.1.md)
 
 - 工作区和模型接入已改为本仓独立实现，完成 macOS arm64 安装包、按标签发布的 GitHub Actions 和 About 更新功能。独立构建、双模型对话、离线安装、忙碌回退及手动和自动更新重启均通过。[验证记录与发布状态](versions/v0.1.1.md)
+- 已发布 [GitHub v0.1.1](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.1) 和 [npm 0.1.1](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.1)。公网安装、签名、应用内检查和发布包比对通过，已延长后续发布的公网验证等待时间。[验收记录](versions/v0.1.1.md#正式发布与公网回验)
