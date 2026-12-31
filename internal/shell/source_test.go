@@ -98,7 +98,7 @@ func TestNPMRuntime(t *testing.T) {
 	if err := adaptEntry(raw); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := webFiles(raw); err != nil {
+	if _, err := webFiles(raw, Language{Preference: "system", System: "en"}); err != nil {
 		t.Fatal(err)
 	}
 	t.Log("Verified npm archive, pinned CLI, offline reuse and workspace resources")

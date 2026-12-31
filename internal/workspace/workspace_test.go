@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
 )
 
 func TestDesktopSession(t *testing.T) {
@@ -22,7 +24,7 @@ func TestDesktopSession(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = work.Launch(t.Context(), http.NotFoundHandler(), func(stage, step string, pct int) { t.Log(stage, step, pct) })
+	_, err = work.Launch(t.Context(), http.NotFoundHandler(), shell.Language{}, func(stage, step string, pct int) { t.Log(stage, step, pct) })
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,16 @@
+{
+  "Selects which license notice you see for skills that restrict non-commercial use.": "Choose how you use the app so skills can show the relevant license notice.",
+  "Use the current sign-in in Codex.": "Use the ChatGPT account signed in to Codex.",
+  "Kept in memory until quit.": "The key stays in memory until you quit the app.",
+  "In memory · leave blank to keep": "Leave blank to keep the current key",
+  "low": "Low",
+  "medium": "Medium",
+  "high": "High",
+  "max": "Max",
+  "Creating...": "Creating…",
+  "Saving...": "Saving…",
+  "Deleting...": "Deleting…",
+  "Loading...": "Loading…",
+  "English language": "English",
+  "Active sessions": "Active"
+}

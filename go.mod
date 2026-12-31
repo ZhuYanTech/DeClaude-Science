@@ -4,6 +4,7 @@ go 1.27.3
 
 require (
 	github.com/egoist/mygo v0.10.0
+	github.com/tdewolff/parse/v2 v2.25.0
 	golang.org/x/sys v0.48.0
 )
 

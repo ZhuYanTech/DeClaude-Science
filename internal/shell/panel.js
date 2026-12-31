@@ -1,5 +1,40 @@
 // Appended to the pinned ControlPanelModal module. e/o are its JSX runtime
 // and React. me, W, O and et are its section, setting row, button and select.
+function DCSLanguage() {
+  const {preference, system} = dcsLanguage;
+  const [value, choose] = o.useState(preference);
+  const [pending, setPending] = o.useState(false);
+  const [error, setError] = o.useState('');
+  async function apply() {
+    setPending(true);
+    try {
+      await dcsSettings({action: 'set', preference: value}, 'language');
+      location.reload();
+    } catch (err) {
+      setError(err.message);
+      setPending(false);
+    }
+  }
+  return e.jsx(me, {title: 'Language', children: e.jsx(W, {
+    label: 'Display language',
+    description: value === preference ? dcsT('Your system uses {language}.', {
+      language: system === 'zh-Hans' ? dcsT('Simplified Chinese') : dcsT('English language')
+    }) : dcsT('Save your work before reloading the workspace.'),
+    control: e.jsx(et, {
+      'aria-label': 'Display language', searchable: false, fullWidth: false, disabled: pending,
+      items: [{value: 'system', label: 'Follow system'}, {value: 'en', label: 'English'},
+        {value: 'zh-Hans', label: '简体中文'}],
+      value, onChange: next => {choose(next); setError('');}
+    }),
+    below: value !== preference && e.jsxs('div', {
+      className: 'flex flex-wrap items-center justify-end gap-2', children: [
+        error && e.jsx('span', {role: 'alert', className: 'text-danger', children: error}),
+        e.jsx(O, {variant: 'ghost', disabled: pending, onClick: () => choose(preference), children: 'Cancel'}),
+        e.jsx(O, {variant: 'primary', disabled: pending, onClick: apply, children: 'Apply and reload'})
+      ]})
+  })});
+}
+
 function Ci() {
   const [state, setState] = o.useState(null);
   const [pending, setPending] = o.useState(false);
@@ -9,11 +44,11 @@ function Ci() {
   const available = phase === 'available';
   const version = state?.latest || '__VERSION__';
   const messages = {
-    checking: 'Checking npm for updates…',
-    current: 'You’re up to date.',
-    available: 'DeClaude Science v' + version + ' is available.',
-    installing: 'Downloading and verifying v' + version + '…',
-    restarting: 'Restarting DeClaude Science…'
+    checking: dcsT('Checking npm for updates…'),
+    current: dcsT('You’re up to date.'),
+    available: dcsT('DeClaude Science v{version} is available.', {version}),
+    installing: dcsT('Downloading and verifying v{version}…', {version}),
+    restarting: dcsT('Restarting DeClaude Science…')
   };
   async function run(action, extra = {}) {
     setPending(true);
@@ -34,7 +69,7 @@ function Ci() {
     }
   }, [state, pending, error]);
 
-  const label = 'Automatic updates';
+  const label = dcsT('Automatic updates');
   const issue = error || state?.error;
   return e.jsx(me, {
     title: 'About', id: 'settings-version-section',
@@ -47,8 +82,8 @@ function Ci() {
             e.jsx('div', {children: 'Claude Science 0.1.76 · 806773b6 · Local workspace'}),
             e.jsx('a', {href: 'https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v' + version,
               rel: 'noopener noreferrer', target: '_blank', style: {textDecoration: 'underline'},
-              children: 'Release notes for v' + version}),
-            e.jsx('div', {role: 'status', 'aria-live': 'polite', children: issue || messages[phase]})
+              children: dcsT('Release notes for v{version}', {version})}),
+            e.jsx('div', {role: 'status', 'aria-live': 'polite', children: issue ? dcsT(issue) : messages[phase]})
           ]}),
           control: e.jsx(O, {variant: available ? 'primary' : 'secondary', disabled: pending || (busy && !error),
             'data-testid': 'settings-check-updates',
@@ -65,19 +100,6 @@ function Ci() {
       ]
     })
   });
-}
-
-async function dcsSettings(command, section = 'models') {
-  const token = document.cookie.match(/(?:^|;\s*)operon_csrf=([^;]*)/);
-  if (!token) throw Error('Reopen this workspace to restore your session.');
-  const response = await fetch('/api/preferences/declaude-' + section, {
-    method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store',
-    headers: {'Content-Type': 'application/json', 'X-Operon-Csrf': decodeURIComponent(token[1])},
-    body: JSON.stringify(command)
-  });
-  const data = await response.json();
-  if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Could not update settings.');
-  return data;
 }
 
 // The detected catalogs are suggestions. Only an explicit selection saves
@@ -145,7 +167,7 @@ function DCSModels({refresh, preferred}) {
     try {
       data = await dcsSettings({action: force ? 'discover' : 'source', profile: {protocol}});
     } catch (err) {
-      data = {problem: err.message || 'Could not check this source.'};
+      data = {problem: err.message || dcsT('Could not check this source.')};
     }
     setDetected(prev => ({...prev, [protocol]: data}));
     return data;
@@ -163,7 +185,7 @@ function DCSModels({refresh, preferred}) {
           setKey(''); setClear(true); setResult(data);
           setDraft({...draft, base: data.base});
         }
-        if (data.problem && gateway && !data.base) {setResult(null); setError(data.problem);}
+        if (data.problem && gateway && !data.base) {setResult(null); setError(dcsT(data.problem));}
         return;
       }
       const data = await dcsSettings({action, profile, prefer, ...credential});
@@ -173,12 +195,12 @@ function DCSModels({refresh, preferred}) {
       } else {
         edit(null); setItems(data.items);
         if (action !== 'list') {
-          setNotice(action === 'delete' ? 'Model removed.' : action === 'prefer' || prefer ? 'Preferred model updated.' : 'Model saved.');
+          setNotice(action === 'delete' ? dcsT('Model removed.') : action === 'prefer' || prefer ? dcsT('Preferred model updated.') : dcsT('Model saved.'));
           await refresh?.();
         }
       }
     } catch (err) {
-      setError(err.message || 'The model service is unavailable.');
+      setError(err.message || dcsT('The model service is unavailable.'));
     } finally { setBusy(''); }
   }
   o.useEffect(() => {
@@ -188,23 +210,23 @@ function DCSModels({refresh, preferred}) {
 
   function button(text, action, variant = 'secondary', disabled = false, icon) {
     return jsx(O, {type: 'button', variant, size: 'sm', icon, onClick: action,
-      disabled: !!busy || disabled, children: text}, text);
+      disabled: !!busy || disabled, children: dcsT(text)}, text);
   }
   function group(children) {
     return jsx('div', {className: 'flex flex-wrap items-center gap-2', children});
   }
   function row(label, control, description) {
-    return jsx(W, {label, control, description}, label);
+    return jsx(W, {label: dcsT(label), control, description}, label);
   }
   function input(label, value, update, placeholder, type = 'text') {
     return jsx('input', {value, placeholder, type, disabled: !!busy, spellCheck: false,
-      autoComplete: type === 'password' ? 'new-password' : 'off', 'aria-label': label,
+      autoComplete: type === 'password' ? 'new-password' : 'off', 'aria-label': dcsT(label),
       className: 'min-w-0 rounded-md border border-alpha-2 bg-surface-1 px-3 py-2 text-body text-primary',
       style: {width: 'min(19rem, 47vw)'}, onChange: event => update(event.target.value)});
   }
   function select(label, choices, value, onChange) {
     return jsx('div', {style: {maxWidth: 'min(19rem, 47vw)', minWidth: 0}, children: jsx(et, {
-      'aria-label': label, searchable: choices.length > 8, fullWidth: false, value, disabled: !!busy,
+      'aria-label': dcsT(label), searchable: choices.length > 8, fullWidth: false, value, disabled: !!busy,
       items: choices.map(x => typeof x === 'string' ? {value: x, label: x} : x), onChange
     })}, label);
   }
@@ -214,43 +236,43 @@ function DCSModels({refresh, preferred}) {
     const source = subscription || gateway ? draft.protocol : sources[0];
     const hasKey = saved?.hasKey && !clearKey;
     const limited = subscription || gateway;
-    const test = subscription ? 'Test connection' : rows.length ? 'Refresh models' : 'Get models';
+    const test = subscription ? dcsT('Test connection') : rows.length ? dcsT('Refresh models') : dcsT('Get models');
     const plan = result?.catalog?.Plan;
     const limits = result?.catalog?.Limits || [];
-    const timing = result?.problem || (rows.length ? [plan, rows.length + ' models', result.ms + ' ms'].filter(Boolean).join(' · ') : '');
+    const timing = result?.problem ? dcsT(result.problem) : (rows.length ? [plan, dcsT('{count} models', {count: rows.length}), result.ms + ' ms'].filter(Boolean).join(' · ') : '');
     const waiting = useDetected && !result;
     return jsxs('div', {children: [
       !draft.id && row('Source', group(sources.map(name => jsx(O, {
         size: 'sm', variant: name === source ? 'primary' : 'ghost', 'aria-pressed': name === source,
         disabled: !!busy, onClick: () => name !== source && start(name === 'Custom API' ? protocols[0] : name),
-        children: name
+        children: dcsT(name)
       }, name)))),
-      row('Name', input('Name', draft.name, name => change({name}), 'Optional display name')),
+      row('Name', input('Name', draft.name, name => change({name}), dcsT('Optional display name'))),
       !limited && row('API type', select('API type', protocols, draft.protocol, protocol => change({protocol}))),
       !subscription && row('Base URL', input('Base URL', draft.base, base => change({base}),
         gateway ? 'http://127.0.0.1:3425/v1' : 'https://api.example.com/v1'),
-        gateway ? button('Auto-detect', () => run('discover', {protocol: 'Magpie'}), 'ghost', waiting) : 'Use HTTPS or a local address.'),
+        gateway ? button('Auto-detect', () => run('discover', {protocol: 'Magpie'}), 'ghost', waiting) : dcsT('Use HTTPS or a local address.')),
       !limited && row('Authentication', select('Authentication',
         [{value: 'auto', label: 'Protocol default'}, 'Bearer', 'x-api-key'], draft.auth || 'auto',
         auth => change({auth: auth === 'auto' ? '' : auth}))),
       !subscription && row(gateway ? 'Gateway key' : 'API key',
         input('API key', key, value => {setDraft(draft); setKey(value); setResult(null); setError('');},
-          hasKey ? 'In memory · leave blank to keep' : saved?.keyRequired && !clearKey ? 'Re-enter key' : 'Optional', 'password'),
+          hasKey ? dcsT('In memory · leave blank to keep') : saved?.keyRequired && !clearKey ? dcsT('Re-enter key') : dcsT('Optional'), 'password'),
         jsxs('div', {children: ['Kept in memory until quit.',
           saved?.keyRequired && !clearKey && button('Clear key', () => {setClear(true); setKey(''); setResult(null);}, 'ghost')]})),
       row('Connection', button(waiting || busy === 'test' ? 'Checking…' : test,
         () => run('test', draft), 'secondary', waiting || (!subscription && !draft.base.trim()), 'ArrowClockwise'),
-        timing || (subscription ? 'Use the current sign-in in Codex.' : 'Reads the catalog without sending a message.')),
+        timing || (subscription ? dcsT('Use the current sign-in in Codex.') : dcsT('Reads the catalog without sending a message.'))),
       limits.length > 0 && row('Remaining usage', limits.map(l =>
         jsx('div', {title: l.ResetsAt ? new Date(l.ResetsAt * 1000).toLocaleString() : '',
-          children: (100 - l.UsedPercent) + '% · ' + l.Minutes + ' min'}, l.Minutes))),
+          children: (100 - l.UsedPercent) + '% · ' + dcsT('{count} min', {count: l.Minutes})}, l.Minutes))),
       rows.length > 0 && row('Available models', select('Available models', rows.map(r => r.ID),
         pick?.ID || '', model => change({model, effort: rows.find(r => r.ID === model)?.DefaultEffort || ''}))),
-      !limited && row('Model ID', input('Model ID', draft.model, model => change({model}), 'Enter a model ID'),
-        'Choose from the catalog or enter an ID manually.'),
+      !limited && row('Model ID', input('Model ID', draft.model, model => change({model}), dcsT('Enter a model ID')),
+        dcsT('Choose from the catalog or enter an ID manually.')),
       limited && !rows.length && draft.model && row('Model ID', draft.model),
       subscription && pick?.Efforts?.length > 0 && row('Reasoning effort',
-        select('Reasoning effort', pick.Efforts, draft.effort, effort => change({effort}))),
+        select('Reasoning effort', pick.Efforts.map(value => ({value, label: dcsT(value)})), draft.effort, effort => change({effort}))),
       jsx('div', {className: 'flex justify-end gap-2 pt-3', children: [
         button('Cancel', () => edit(null), 'ghost'),
         button('Save model', () => run('save', draft), 'primary',
@@ -262,12 +284,12 @@ function DCSModels({refresh, preferred}) {
   function sourceRow(protocol) {
     const data = detected[protocol];
     const retry = jsx(O, {size: 'sm', variant: 'ghost', icon: 'ArrowClockwise', iconOnly: true,
-      'aria-label': 'Refresh ' + protocol, disabled: !data || !!busy,
+      'aria-label': dcsT('Refresh {source}', {source: protocol}), disabled: !data || !!busy,
       onClick: () => detect(protocol, true)}, 'refresh');
-    if (!data) return row(protocol, retry, 'Checking…');
+    if (!data) return row(protocol, retry, dcsT('Checking…'));
     if (data.problem) return row(protocol, group([
       button('Configure', () => start(protocol)), retry
-    ]), data.problem);
+    ]), dcsT(data.problem));
     const models = data.catalog.Models;
     const base = data.base || '';
     const profiles = ordered.filter(p => p.protocol === protocol && p.base === base);
@@ -282,9 +304,9 @@ function DCSModels({refresh, preferred}) {
       else if (existing) void run('prefer', {id: existing.id});
       else void run('save', profile, true);
     }
-    const description = [data.version && 'v' + data.version, models.length + ' models', data.ms + ' ms'].filter(Boolean).join(' · ');
+    const description = [data.version && 'v' + data.version, dcsT('{count} models', {count: models.length}), data.ms + ' ms'].filter(Boolean).join(' · ');
     return row(protocol, group([
-      select(protocol + ' model', models.map(m => m.ID), profile.model,
+      select(dcsT('{source} model', {source: protocol}), models.map(m => m.ID), profile.model,
         model => setChoices(prev => ({...prev, [protocol]: {base, model, preferred}}))),
       button(needsKey ? 'Enter key' : current ? 'Preferred' : 'Set preferred', useModel, 'secondary', current && !needsKey),
       retry
@@ -294,9 +316,9 @@ function DCSModels({refresh, preferred}) {
   function library() {
     return jsxs('div', {children: [
       ...ordered.map((p, index) => jsx(W, {
-        label: (p.name || p.model) + (index ? '' : ' · Preferred'),
-        description: [p.name && p.model, p.protocol, p.effort, p.base,
-          p.keyRequired && !p.hasKey && 'Re-enter key'].filter(Boolean).join(' · '),
+        label: (p.name || p.model) + (index ? '' : ' · ' + dcsT('Preferred')),
+        description: [p.name && p.model, p.protocol, dcsT(p.effort), p.base,
+          p.keyRequired && !p.hasKey && dcsT('Re-enter key')].filter(Boolean).join(' · '),
         control: removing === p.id ? group([
           button('Cancel', () => setRemoving(''), 'ghost'),
           button('Confirm removal', () => run('delete', {id: p.id}))
@@ -308,7 +330,7 @@ function DCSModels({refresh, preferred}) {
       }, p.id)),
       row(items.length ? 'Add another model' : 'Add a model',
         button('Add model', () => start(protocols[0]), 'secondary', false, 'Add'),
-        'Custom API, gateway keys and reasoning effort')
+        dcsT('Custom API, gateway keys and reasoning effort'))
     ]});
   }
 

@@ -34,10 +34,14 @@ type Workspace struct {
 	stopMu  sync.Mutex
 }
 
+func Home(userHome string) string {
+	return filepath.Join(userHome, "Library", "Application Support", shell.Product, "workspace", "home")
+}
+
 func New(userHome string) (*Workspace, error) {
-	support := filepath.Join(userHome, "Library", "Application Support", shell.Product)
-	root := filepath.Join(support, "workspace")
-	home := filepath.Join(root, "home")
+	home := Home(userHome)
+	root := filepath.Dir(home)
+	support := filepath.Dir(root)
 	// Keep existing projects and their encryption key together on upgrade.
 	// Never move a running database, or create a competing empty one.
 	data := filepath.Join(userHome, ".declaude-science")
@@ -62,7 +66,7 @@ func New(userHome string) (*Workspace, error) {
 
 func (w *Workspace) data(name string) string { return filepath.Join(w.dataDir, name) }
 
-func (w *Workspace) Launch(ctx context.Context, handler http.Handler, report shell.Report) (string, error) {
+func (w *Workspace) Launch(ctx context.Context, handler http.Handler, language shell.Language, report shell.Report) (string, error) {
 	if len(w.data("daemon.sock")) >= 104 {
 		return "", errors.New("The workspace path exceeds the macOS socket path limit.")
 	}
@@ -89,7 +93,7 @@ func (w *Workspace) Launch(ctx context.Context, handler http.Handler, report she
 			w.cleanup()
 		}
 	}()
-	if err := shell.Build(ctx, dir, w.Home, report); err != nil {
+	if err := shell.Build(ctx, dir, w.Home, language, report); err != nil {
 		return "", err
 	}
 	bin := filepath.Join(dir, "claude-science")

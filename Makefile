@@ -43,6 +43,7 @@ test: prepare
 	node --check internal/shell/adapter.cjs
 	node --check internal/shell/routes.cjs
 	node --check internal/shell/panel.js
+	node --input-type=module --check < internal/shell/language.js
 	go test -race -count=1 ./...
 	go vet ./...
 

@@ -10,6 +10,9 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/workspace"
 )
 
 // Interactive browser acceptance. A private one-shot pipe hands the launch
@@ -42,7 +45,10 @@ func TestWorkspace(t *testing.T) {
 		}
 	}))
 	defer api.Close()
-	link, stop, err := start(t.Context(), root, func(stage, step string, pct int) { t.Log(stage, step, pct) })
+	// The smoke server runs without the native event loop. Supply a
+	// system locale independently of the browser and the real account.
+	language := shell.ReadLanguage(workspace.Home(root), []string{os.Getenv("DCS_SMOKE_LANGUAGE")})
+	link, stop, err := start(t.Context(), root, language, func(stage, step string, pct int) { t.Log(stage, step, pct) })
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -2,7 +2,7 @@
 
 DeClaude Science 是面向科研工作者的 macOS 工作台，可管理项目、查阅文件和接入自定义模型。基于 Claude Science 0.1.76（构建 806773b6），运行时在[专属工作区](internal/workspace/workspace.go)生成[适配副本](internal/shell/runtime.go)，保留官方应用原件。项目方向见[背景](docs/background.md)。
 
-[本版说明 v0.1.2](docs/versions/v0.1.2.md) · [下载正式版](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [版本记录](docs/versions.md)
+[本版说明 v0.1.3](docs/versions/v0.1.3.md) · [下载正式版](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [版本记录](docs/versions.md)
 
 ## 安装和更新
 
@@ -19,15 +19,21 @@ npm install -g @zhuyan-tech/declaude-science
 declaude-science
 ```
 
-**应用内更新。** 从 v0.1.1 起，在 Settings → General → About 点击 **Check for updates**。如有新版，保存工作后点击 **Update and restart**。开启 **Automatic updates** 会在启动时检查并安装新版，默认关闭。v0.1.0 用户需要先退出旧版并手动升级一次。参见[设置页](internal/shell/panel.js)和[更新服务](internal/update/service.go)。
+**应用内更新。** 从 v0.1.1 起，在 Settings → General → About（设置 → 通用 → 关于）点击 **Check for updates（检查更新）**。如有新版，保存工作后点击 **Update and restart（更新并重启）**。开启 **Automatic updates（自动更新）** 会在启动时检查并安装新版，默认关闭。v0.1.0 用户需要先退出旧版并手动升级一次。参见[设置页](internal/shell/panel.js)和[更新服务](internal/update/service.go)。
 
 应用内更新[只替换当前应用](internal/update/bundle.go)。应用版本以 About 为准，`declaude-science --version` 显示 npm 包内的版本。
 
+## 界面语言
+
+首次安装或从旧版升级后，默认按 macOS 首选语言顺序选择中文或英文。中文统一显示简体中文，没有匹配项时显示英文。打开 **Settings → General → Language**（设置 → 通用 → 语言），选择 **Follow system**（跟随系统）、**English** 或 **简体中文**。先保存工作，再点击 **Apply and reload**（应用并重新加载）。
+
+[语言偏好](internal/shell/language.go)保存在 `~/Library/Application Support/DeClaude Science/workspace/home/declaude-language.json`，重开后保留。跟随系统时，更改 macOS 语言后请重开应用。切换界面语言不会翻译项目内容或模型回复。查看[中英文界面和适用范围](docs/versions/v0.1.3.md#验收证据)。
+
 ## 数据和模型
 
-- **数据目录**　新工作区的项目、文件和历史记录默认保存在 `~/.declaude-science`。检测到旧版数据库时会继续使用 `~/Library/Application Support/DeClaude Science/workspace/home/.claude-science`。在 Settings → Storage 查看实际目录。模型配置、更新偏好和内核缓存仍在[工作区](internal/workspace/workspace.go)的 `home` 下。
-- **模型**　在 Settings → Capabilities → Model 添加自定义接口或选择模型。[Magpie 和 ChatGPT 检测](internal/models/discovery.go)在后台执行。两者均不可用时仍可打开项目并使用自定义模型。参见[启动入口](main.go)和[异常场景测试](internal/models/discovery_test.go)。
-- **许可用途**　在 Settings → General → Licensing 按实际用途选择。未设置时默认选择 **Non-commercial use**，已有选择优先。参见[默认值适配](internal/shell/runtime.go)。
+- **数据目录**　新工作区的项目、文件和历史记录默认保存在 `~/.declaude-science`。检测到旧版数据库时会继续使用 `~/Library/Application Support/DeClaude Science/workspace/home/.claude-science`。在 Settings → Storage（设置 → 存储）查看实际目录。模型配置、更新偏好和内核缓存仍在[工作区](internal/workspace/workspace.go)的 `home` 下。
+- **模型**　在 Settings → Capabilities → Model（设置 → 功能 → 模型）添加自定义接口或选择模型。[Magpie 和 ChatGPT 检测](internal/models/discovery.go)在后台执行。两者均不可用时仍可打开项目并使用自定义模型。参见[启动入口](main.go)和[异常场景测试](internal/models/discovery_test.go)。
+- **许可用途**　在 Settings → General → Licensing（设置 → 通用 → 许可用途，位于“关于”之后）按实际用途选择。未设置时默认选择 **Non-commercial use（非商业用途）**，已有选择优先。参见[默认值适配](internal/shell/runtime.go)。
 
 ## 构建与发布
 

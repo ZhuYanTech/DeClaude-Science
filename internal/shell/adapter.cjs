@@ -8,6 +8,14 @@ const socket = process.env.DCS_SOCKET;
 const home = process.env.DCS_HOME;
 const fallback = {id: 'declaude-unconfigured', name: 'Configure a model in Settings'};
 const levels = ['low', 'medium', 'high', 'max'];
+// The model selector reads these built-in labels from the local catalog.
+// Keep profile names, model IDs and the wire values of effort unchanged.
+let modelLabels = {};
+function useLanguage(language) {
+  const code = language.preference === 'system' ? language.system : language.preference;
+  modelLabels = module.exports.labels[code];
+  fallback.name = modelLabels.unconfigured;
+}
 
 function profiles() {
   const file = path.join(home, 'declaude-models.json');
@@ -48,7 +56,7 @@ function connect(factory) {
       const entries = profiles();
       const id = frame.getStore() || entries[0].id;
       const selected = entries.find(p => p.id === id);
-      if (!selected?.model) throw Error('Choose a model in Settings → Model.');
+      if (!selected?.model) throw Error(modelLabels.choose);
       data.model = selected.model;
       return fetch(endpoint, {
         unix: socket, method: 'POST', signal: req.signal, redirect: 'error',
@@ -68,7 +76,7 @@ function effort() {
   return levels.includes(value) ? value : undefined;
 }
 function list() {
-  const thinking = {type: 'effort', effort_options: levels.map(id => ({id, name: id, label: id}))};
+  const thinking = {type: 'effort', effort_options: levels.map(id => ({id, name: modelLabels[id], label: modelLabels[id]}))};
   const entries = profiles().map(({id, name, model}) => ({id, name: name || model}));
   const state = {id: 'declaude', model: entries[0].id};
   const level = effort();
@@ -94,5 +102,5 @@ async function select({model, effort: level}) {
   const {models, model_list_source, ...selection} = list();
   return selection;
 }
-module.exports = {connect, list, select, post, effort, model: () => profiles()[0].id,
+module.exports = {useLanguage, connect, list, select, post, effort, model: () => profiles()[0].id,
   withModel: (id, callback) => frame.run(id || profiles()[0].id, callback)};

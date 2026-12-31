@@ -28,7 +28,7 @@ func userHome() (string, error) {
 	return home, nil
 }
 
-func start(ctx context.Context, home string, report shell.Report) (string, func(), error) {
+func start(ctx context.Context, home string, language shell.Language, report shell.Report) (string, func(), error) {
 	report("workspace", "Initializing workspace…", 0)
 	work, err := workspace.New(home)
 	if err != nil {
@@ -47,8 +47,9 @@ func start(ctx context.Context, home string, report shell.Report) (string, func(
 	library.StartDiscovery(ctx)
 	mux := http.NewServeMux()
 	mux.Handle("POST /updates", updates)
+	mux.Handle("POST /language", language)
 	mux.Handle("/", library.Handler())
-	link, err := work.Launch(ctx, mux, report)
+	link, err := work.Launch(ctx, mux, language, report)
 	if err != nil {
 		return "", nil, err
 	}
@@ -86,6 +87,7 @@ func main() {
 	defer cancel()
 	done := make(chan func(), 1)
 	mygo.App.WhenReady(func() {
+		language := shell.ReadLanguage(workspace.Home(home), mygo.App.PreferredLanguages())
 		win := mygo.NewWindow(mygo.WindowOptions{Title: shell.Title, Width: 1180, Height: 820,
 			Page: mygo.PageOptions{Untrusted: true, Session: mygo.NewEphemeralSession()}})
 		// Use the signed bundle's own icon for the native macOS title bar.
@@ -101,7 +103,7 @@ func main() {
 			if ctx.Err() != nil {
 				return
 			}
-			mygo.Dialog.Message(mygo.MessageOptions{Parent: win, Message: "Could not open " + shell.Product, Detail: err.Error()})
+			mygo.Dialog.Message(mygo.MessageOptions{Parent: win, Message: language.Text("Could not open " + shell.Product), Detail: language.Text(err.Error())})
 			mygo.App.Quit()
 		}
 		page.OnDidFailLoad(func(*mygo.LoadError) {
@@ -110,7 +112,7 @@ func main() {
 		ready := make(chan struct{})
 		var once sync.Once
 		page.OnDOMReady(func() { once.Do(func() { close(ready) }) })
-		page.LoadHTML(shell.StartupHTML(), "")
+		page.LoadHTML(language.StartupHTML(), "")
 		go func() {
 			select {
 			case <-ctx.Done():
@@ -118,8 +120,8 @@ func main() {
 				return
 			case <-ready:
 			}
-			link, stop, err := start(ctx, home, func(stage, message string, percent int) {
-				values, _ := json.Marshal([]any{stage, message, percent})
+			link, stop, err := start(ctx, home, language, func(stage, message string, percent int) {
+				values, _ := json.Marshal([]any{stage, language.Progress(message), percent})
 				_, _ = page.EvalContext(ctx, "window.dcsLaunch?.update(..."+string(values)+")")
 			})
 			done <- stop

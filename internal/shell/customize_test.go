@@ -30,22 +30,40 @@ func TestPinnedAssets(t *testing.T) {
 	if err := adaptEntry(raw); err != nil {
 		t.Fatal(err)
 	}
-	files, err := webFiles(raw)
+	files, err := webFiles(raw, Language{Preference: "system", System: "en"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts := map[string][]byte{"adapter": desktopScript(), "entry": raw[entryStart:entryEnd]}
-	for _, base := range []string{"assets/index-hy9frvzd", "assets/ProjectDashboard-o597fyhb", "assets/ProjectSettings-kkg1tokm", "assets/ControlPanelModal-eydnf6zm"} {
-		if len(files[base+".js.br"]) > 0 || len(files[base+".js.gz"]) > 0 {
-			t.Fatal(base)
+	scripts := map[string][]byte{"adapter": desktopScript(Language{}), "entry": raw[entryStart:entryEnd]}
+	total := 0
+	for name, data := range files {
+		if !strings.HasSuffix(name, ".js") {
+			continue
 		}
-		scripts[base] = files[base+".js"]
+		count := bytes.Count(data, []byte("globalThis.dcsT("))
+		if count == 0 && name != "assets/dcs-language.js" {
+			continue
+		}
+		if files[name+".br"] != nil || files[name+".gz"] != nil {
+			t.Fatal("stale compressed file", name)
+		}
+		total += count
+		scripts[strings.TrimSuffix(name, ".js")] = data
 	}
-	if len(scripts) != 6 || !bytes.Contains(files["index.html"], []byte(Title)) {
-		t.Fatal("missing scripts or title")
+	if len(scripts) < 50 || total < 3000 || !bytes.Contains(files["index.html"], []byte(Title)) || !bytes.Contains(files["index.html"], []byte("assets/dcs-language.js")) {
+		t.Fatal("missing localized modules, title or bootstrap", len(scripts), total)
 	}
+	t.Logf("%d static UI references in %d modules", total, len(scripts)-3)
 	checkBrand(t, files, scripts["assets/index-hy9frvzd"])
 	settings := string(scripts["assets/ControlPanelModal-eydnf6zm"])
+	last := -1
+	for _, marker := range []string{`title:globalThis.dcsT("Notifications")`, "e.jsx(DCSLanguage,{})", `title:globalThis.dcsT("Appearance")`, "e.jsx(Ci,{})", `title:globalThis.dcsT("Licensing")`, "e.jsx(Ei,{})"} {
+		pos := strings.Index(settings, marker)
+		if pos <= last || strings.Count(settings, marker) != 1 {
+			t.Fatalf("general order: %s", marker)
+		}
+		last = pos
+	}
 	model := strings.Index(settings, `"settings-tab-model"`)
 	if model < 0 || model >= strings.Index(settings, `["skills","connectors","agents","memory","compute"]`) ||
 		!strings.Contains(settings, "Non-commercial use (default)") || !bytes.Contains(scripts["entry"], []byte(`var rHt="noncommercial";`)) {
@@ -98,7 +116,7 @@ func checkBrand(t *testing.T, files map[string][]byte, main []byte) {
 
 func TestStartupCard(t *testing.T) {
 	for name, view := range map[string]string{
-		"window":     StartupHTML(),
+		"window":     Language{}.StartupHTML(),
 		"connection": startupView("Connecting to workspace…"),
 		"projects":   startupView("Loading projects…"),
 	} {
@@ -117,7 +135,7 @@ func TestStartupCard(t *testing.T) {
 // Run the embedded script against a deterministic clock, including a download
 // that finishes before the last startup step has rotated off the screen.
 func TestLaunchSequence(t *testing.T) {
-	view := StartupHTML()
+	view := Language{}.StartupHTML()
 	_, script, ok := strings.Cut(view, "<script>")
 	if !ok {
 		t.Fatal("missing progress script")

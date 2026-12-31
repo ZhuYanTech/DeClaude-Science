@@ -72,7 +72,7 @@ func adaptEntry(raw []byte) error {
 	return nil
 }
 
-func webFiles(raw []byte) (map[string][]byte, error) {
+func webFiles(raw []byte, l Language) (map[string][]byte, error) {
 	if len(raw) <= archiveStart {
 		return nil, io.ErrUnexpectedEOF
 	}
@@ -104,13 +104,13 @@ func webFiles(raw []byte) (map[string][]byte, error) {
 			return nil, err
 		}
 	}
-	if err := customize(web); err != nil {
+	if err := customize(web, l); err != nil {
 		return nil, err
 	}
 	return web, nil
 }
 
-func Build(ctx context.Context, dir, home string, report Report) error {
+func Build(ctx context.Context, dir, home string, l Language, report Report) error {
 	raw, err := runtimeSource(ctx, home, Source, runtimeURL, report)
 	if err != nil {
 		return err
@@ -119,7 +119,7 @@ func Build(ctx context.Context, dir, home string, report Report) error {
 	if err := adaptEntry(raw); err != nil {
 		return err
 	}
-	web, err := webFiles(raw)
+	web, err := webFiles(raw, l)
 	if err != nil {
 		return err
 	}
@@ -132,7 +132,7 @@ func Build(ctx context.Context, dir, home string, report Report) error {
 			return err
 		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "desktop.cjs"), desktopScript(), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "desktop.cjs"), desktopScript(l), 0600); err != nil {
 		return err
 	}
 	return os.WriteFile(filepath.Join(dir, "claude-science"), raw, 0700)
