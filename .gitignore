@@ -1,2 +1,8 @@
 .DS_Store
 node_modules/
+
+.build/
+dist/
+
+# Generated from assets/DeClaude.icon/Assets/DeClaude.png by make prepare
+/internal/shell/icons/

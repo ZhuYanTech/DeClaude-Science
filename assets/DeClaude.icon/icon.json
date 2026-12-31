@@ -1,0 +1,9 @@
+{
+  "fill": {"solid":"extended-srgb:0.84000,0.38000,0.27900,1.00000"},
+  "groups": [{
+    "layers": [{"image-name":"DeClaude.png", "name":"DeClaude", "glass":false}],
+    "name":"DeClaude",
+    "specular":false
+  }],
+  "supported-platforms": {"squares":["macOS"]}
+}
