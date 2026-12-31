@@ -19,6 +19,7 @@
 - 已生成 macOS DMG、ZIP 和 npm 包，完成首次内核下载与进度展示、新工作区默认目录、设置调整和 Codex 英文提示修复。`make check`、公网下载、缓存重启、挂载复制验签和设置页实测通过。未发布公网版本。[验收记录与截图](versions/v0.1.2.md#本机验收)
 - 启动页改用工作台原版圆环，下方按顺序显示当前进度。Magpie 和 ChatGPT 只在后台检测，两者均不可用时已实测进入项目并通过自定义接口对话。重新打包及 `make check` 通过。[圆环与离线来源验收](versions/v0.1.2.md#圆环与可选模型来源)
 - 按桌面版启动截图改为居中品牌卡片，使用橙色小圆环和逐项进度，下载对象和来源完整显示。深浅色、320 像素窄窗口、首次下载和缓存启动均实测通过，已重新打包。[启动卡片与下载文案](versions/v0.1.2.md#启动卡片与下载文案)
+- 已发布 [GitHub v0.1.2](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.2) 和 [npm 0.1.2](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.2)。DMG、ZIP 和 npm 安装后的应用一致，0.1.1 更新器从公网升级临时副本通过。[正式发布与公网回验](versions/v0.1.2.md#正式发布与公网回验)
 
 ---
 
