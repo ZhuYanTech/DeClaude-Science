@@ -11,15 +11,12 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/models"
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/shell"
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/update"
-	"github.com/ZhuYanTech/CS-Manager/internal/macworkspace"
-	"github.com/ZhuYanTech/CS-Manager/internal/science"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/models"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/update"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/workspace"
 	"github.com/egoist/mygo"
 )
-
-const source = "/Applications/Claude Science.app"
 
 func appSupport() (string, error) {
 	home, err := os.UserHomeDir()
@@ -29,52 +26,33 @@ func appSupport() (string, error) {
 	return filepath.Join(home, "Library", "Application Support", shell.Product), nil
 }
 
-func start(ctx context.Context, progress func(string)) (string, func(), error) {
-	token, err := shell.Install()
+func start(ctx context.Context, support string, progress func(string)) (string, func(), error) {
+	work, err := workspace.New(support)
 	if err != nil {
 		return "", nil, err
 	}
-	layout, err := macworkspace.UserLayout()
-	if err != nil {
-		return "", nil, err
-	}
-	if err = macworkspace.PrepareHome(layout); err != nil {
-		return "", nil, err
-	}
-	updates := update.New(ctx, layout.Home, macworkspace.Stop, func() { mygo.App.Relaunch() })
+	updates := update.New(ctx, work.Home, work.Stop, func() { mygo.App.Relaunch() })
 	if updates.Startup(progress) {
 		return "", nil, nil
 	}
-	library, err := models.Open(layout.Home)
-	if err != nil {
-		return "", nil, err
-	}
-	mux := http.NewServeMux()
-	mux.Handle("POST /updates", updates)
-	mux.Handle("/", library.Handler())
-	bridge, err := macworkspace.Listen(layout.Home, token, mux)
+	library, err := models.Open(work.Home)
 	if err != nil {
 		return "", nil, err
 	}
 	library.StartDiscovery(ctx)
-	prefs := macworkspace.Prefs{Source: source, Base: macworkspace.ManagedOrigin, Provider: token, Model: models.Unconfigured}
-	app, layout, err := macworkspace.Prepare(ctx, source, prefs, progress)
+	mux := http.NewServeMux()
+	mux.Handle("POST /updates", updates)
+	mux.Handle("/", library.Handler())
+	link, err := work.Launch(ctx, mux, progress)
 	if err != nil {
-		bridge.Close()
-		return "", nil, err
-	}
-	link, _, err := macworkspace.Launch(ctx, app, layout, prefs.Model)
-	if err != nil {
-		bridge.Close()
 		return "", nil, err
 	}
 	return link, func() {
 		shutdown, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 		defer cancel()
-		if err := macworkspace.Stop(shutdown); err != nil {
+		if err := work.Stop(shutdown); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 		}
-		bridge.Close()
 	}, nil
 }
 
@@ -90,7 +68,11 @@ func main() {
 		}
 		return
 	}
-	science.SupportDir = appSupport
+	support, err := appSupport()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return
+	}
 	mygo.App.SetName(shell.Product)
 	if !mygo.App.RequestSingleInstanceLock() {
 		return
@@ -119,7 +101,7 @@ func main() {
 		}
 		page.OnDidFailLoad(func(*mygo.LoadError) { go showError(errors.New("工作区页面加载失败，请重新打开应用")) })
 		go func() {
-			link, stop, err := start(ctx, func(step string) {
+			link, stop, err := start(ctx, support, func(step string) {
 				if ctx.Err() == nil {
 					win.SetTitle(shell.Title + " · " + step)
 				}

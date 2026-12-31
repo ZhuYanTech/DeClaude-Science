@@ -20,7 +20,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/shell"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
 )
 
 type transport func(r *http.Request) (*http.Response, error)

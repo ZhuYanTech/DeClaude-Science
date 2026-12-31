@@ -12,8 +12,6 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/localmodel"
 )
 
 func openLibrary(t *testing.T, dir string) *Library {
@@ -51,7 +49,7 @@ func send(l *Library, id, body string) *httptest.ResponseRecorder {
 func TestLifecycle(t *testing.T) {
 	dir := t.TempDir()
 	l := openLibrary(t, dir)
-	first := Profile{Protocol: localmodel.OpenAI, Name: "A", Base: "http://localhost:8123", Model: "same"}
+	first := Profile{Protocol: OpenAI, Name: "A", Base: "http://localhost:8123", Model: "same"}
 	const secret = "temporary-test-value"
 	// clearKey discards an earlier credential. A freshly typed one must win.
 	settings(t, l, command{Action: "save", Profile: first, Key: secret, ClearKey: true}, 200)
@@ -111,7 +109,7 @@ func TestRejectUnsafeConfiguration(t *testing.T) {
 	dir := t.TempDir()
 	l := openLibrary(t, dir)
 	for _, base := range []string{"http://example.org", "https://user@example.org", "https://example.org/?key=value", "https://example.org/v1/messages"} {
-		settings(t, l, command{Action: "save", Profile: Profile{Protocol: localmodel.OpenAI, Model: "test", Base: base}}, 400)
+		settings(t, l, command{Action: "save", Profile: Profile{Protocol: OpenAI, Model: "test", Base: base}}, 400)
 	}
 	settings(t, l, command{Action: "save", Profile: Profile{Protocol: Magpie, Model: "test", Base: "https://example.org"}}, 400)
 	settings(t, l, command{Action: "save", Profile: Profile{Protocol: ChatGPT, Model: "test", Effort: "high"}, Key: "bogus-secret"}, 400)
@@ -127,9 +125,9 @@ func TestProtocols(t *testing.T) {
 	const chatReply = `{"choices":[{"message":{"role":"assistant","content":"connected"},"finish_reason":"stop"}]}`
 	const key = "session-test-value"
 	for _, tc := range []struct{ protocol, path, header, answer string }{
-		{localmodel.OpenAI, "/v1/chat/completions", "Authorization", chatReply},
-		{localmodel.Responses, "/v1/responses", "Authorization", `{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"connected"}]}]}`},
-		{localmodel.Anthropic, "/v1/messages", "x-api-key", `{"type":"message","role":"assistant","content":[{"type":"text","text":"connected"}]}`},
+		{OpenAI, "/v1/chat/completions", "Authorization", chatReply},
+		{Responses, "/v1/responses", "Authorization", `{"status":"completed","output":[{"type":"message","role":"assistant","content":[{"type":"output_text","text":"connected"}]}]}`},
+		{Anthropic, "/v1/messages", "x-api-key", `{"type":"message","role":"assistant","content":[{"type":"text","text":"connected"}]}`},
 		{Magpie, "/v1/chat/completions", "Authorization", chatReply},
 	} {
 		t.Run(tc.protocol, func(t *testing.T) {
@@ -161,7 +159,7 @@ func TestProtocols(t *testing.T) {
 					t.Error("incorrect request")
 				}
 				hosted := bytes.Contains(raw, []byte("web_search_20250305"))
-				if hosted != (tc.protocol == localmodel.Anthropic) {
+				if hosted != (tc.protocol == Anthropic) {
 					t.Error("wrong hosted tool handling")
 				}
 				fmt.Fprint(w, tc.answer)
@@ -182,7 +180,7 @@ func TestProtocols(t *testing.T) {
 			if w := send(l, id, strings.Replace(request, "research-model", "other", 1)); w.Code != 400 {
 				t.Fatal("accepted foreign model")
 			}
-			if tc.protocol != localmodel.Anthropic {
+			if tc.protocol != Anthropic {
 				required := strings.Replace(request, `"type":"auto"`, `"type":"tool","name":"web_search"`, 1)
 				if w := send(l, id, required); w.Code != 400 {
 					t.Fatal("accepted required hosted tool")
@@ -192,5 +190,36 @@ func TestProtocols(t *testing.T) {
 				t.Fatalf("sent %d calls", calls.Load())
 			}
 		})
+	}
+}
+
+func TestToolRoundTrip(t *testing.T) {
+	var in object
+	if err := json.Unmarshal([]byte(`{"system":"brief","messages":[{"role":"assistant","content":[{"type":"tool_use","id":"call-1","name":"lookup","input":{"q":"test"}}]},{"role":"user","content":[{"type":"tool_result","tool_use_id":"call-1","content":"done"}]}]}`), &in); err != nil {
+		t.Fatal(err)
+	}
+	for _, responses := range []bool{false, true} {
+		rows, err := conversation(in, responses)
+		if err != nil || len(rows) != 3 {
+			t.Fatal(rows, err)
+		}
+		if responses && (rows[2]["type"] != "function_call_output" || rows[2]["call_id"] != "call-1") || !responses && (rows[2]["role"] != "tool" || rows[2]["tool_call_id"] != "call-1") {
+			t.Fatal(rows)
+		}
+	}
+	var output object
+	if err := json.Unmarshal([]byte(`{"output":[{"type":"function_call","name":"summarize","arguments":"{}","call_id":"call-2"}]}`), &output); err != nil {
+		t.Fatal(err)
+	}
+	blocks, _, err := convertReply(output, object{})
+	if err != nil || len(blocks) != 1 || blocks[0]["id"] != "call-2" {
+		t.Fatal(blocks, err)
+	}
+	w := httptest.NewRecorder()
+	emit(w, "local", blocks, "tool_use", object{}, true)
+	for _, part := range []string{"event: message_start", "event: content_block_start", "input_json_delta", "call-2", "event: message_stop"} {
+		if !strings.Contains(w.Body.String(), part) {
+			t.Fatal(part)
+		}
 	}
 }

@@ -11,8 +11,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/shell"
-	"github.com/ZhuYanTech/CS-Manager/internal/ownedfile"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/privatefile"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
 )
 
 type state struct {
@@ -43,7 +43,7 @@ func New(ctx context.Context, home string, stop func(context.Context) error, res
 			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 		},
 	}
-	b, err := ownedfile.Read(s.file, 1024, true)
+	b, err := privatefile.Read(s.file, 1024)
 	if !errors.Is(err, os.ErrNotExist) && (err != nil || json.Unmarshal(b, &s.state.Auto) != nil) {
 		s.state.Auto = false
 		s.state.Error = "Automatic updates are off. Could not read the saved setting."

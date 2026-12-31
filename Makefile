@@ -3,7 +3,6 @@ APP := dist/DeClaude Science.app
 VERSION := $(shell node -p "require('./npm/package.json').version")
 
 prepare:
-	node scripts/prepare.mjs
 	swift scripts/icons.swift
 	iconutil -c icns .build/DeClaude.iconset -o .build/DeClaude.icns
 
@@ -31,13 +30,14 @@ build: prepare
 	done; \
 	codesign --force --sign - "$$app"; \
 	codesign --verify --deep --strict "$$app"; \
-	go run github.com/ZhuYanTech/CS-Manager/internal/macpublish "$$app" "$(APP)"; \
+	go run ./scripts/publish.go "$$app" "$(APP)"; \
 	version=$$("$(APP)/Contents/MacOS/DeClaude Science" --version); \
 	echo "$$version"; test "$$version" = "DeClaude Science v$(VERSION)"
 
 test: prepare
-	test -z "$$(gofmt -l *.go internal)"
-	node --check scripts/prepare.mjs
+	test "$$(go list -m)" = github.com/ZhuYanTech/DeClaude-Science
+	test -z "$$(go list -m -f '{{if .Replace}}{{.Path}}{{end}}' all)"
+	test -z "$$(gofmt -l *.go internal scripts/publish.go)"
 	node --check scripts/package.mjs
 	node --check npm/bin/declaude-science.cjs
 	node --check internal/shell/adapter.cjs

@@ -8,14 +8,9 @@ import (
 	"net/http"
 	"os"
 	"time"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/chatgpt"
-	"github.com/ZhuYanTech/CS-Manager/internal/desktop"
-	"github.com/ZhuYanTech/CS-Manager/internal/localmodel"
-	"github.com/ZhuYanTech/CS-Manager/internal/magpie"
 )
 
-// Handler is bound only to macworkspace's private Unix socket.
+// Handler is bound only to the application's private Unix socket.
 func (l *Library) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /settings", l.settings)
@@ -104,12 +99,12 @@ func (l *Library) probe(ctx context.Context, c command) (any, error) {
 	if err = checkKey(p, key); err != nil {
 		return nil, err
 	}
-	var catalog chatgpt.Catalog
+	var catalog Catalog
 	if p.Protocol == ChatGPT {
-		catalog, err = chatgpt.Discover(ctx, nil)
+		catalog, err = subscriptionCatalog(ctx)
 	} else {
 		var protocol string
-		var credential localmodel.APIKey
+		var credential APIKey
 		protocol, credential, err = resolve(ctx, p, key)
 		if err != nil {
 			return nil, err
@@ -122,20 +117,20 @@ func (l *Library) probe(ctx context.Context, c command) (any, error) {
 	return map[string]any{"catalog": catalog, "ms": max(1, time.Since(start).Milliseconds())}, nil
 }
 
-func resolve(ctx context.Context, p Profile, key string) (string, localmodel.APIKey, error) {
+func resolve(ctx context.Context, p Profile, key string) (string, APIKey, error) {
 	protocol := p.Protocol
-	credential := localmodel.APIKey{Value: key, Mode: p.Auth}
+	credential := APIKey{Value: key, Mode: p.Auth}
 	if protocol == Magpie {
-		g, err := magpie.Verify(ctx, p.Base)
+		g, err := verifyGateway(ctx, p.Base)
 		if err != nil {
 			return "", credential, err
 		}
 		if credential.Mode == "" {
-			credential.Mode = localmodel.Bearer
+			credential.Mode = Bearer
 		}
-		protocol = localmodel.OpenAI
+		protocol = OpenAI
 		if g.Messages {
-			protocol = localmodel.Anthropic
+			protocol = Anthropic
 		}
 	}
 	return protocol, credential, nil
@@ -148,9 +143,10 @@ func (l *Library) catalog(w http.ResponseWriter, r *http.Request) {
 		ID    string `json:"id"`
 		Label string `json:"display_name"`
 	}
-	// Prepare validates its stable bootstrap ID on every new build. The
-	// adapter hides this row when any real route has been configured.
-	rows := []row{{Unconfigured, "Configure a model in Settings"}}
+	var rows []row
+	if len(l.items) == 0 {
+		rows = append(rows, row{Unconfigured, "Configure a model in Settings"})
+	}
 	for _, p := range l.items {
 		name := p.Name
 		if name == "" {
@@ -179,11 +175,7 @@ func (l *Library) messages(w http.ResponseWriter, r *http.Request) {
 		fail("Magpie is unavailable. Check Settings → Model.")
 		return
 	}
-	var complete func(context.Context, string, []localmodel.Message, []byte) (string, error)
-	if p.Protocol == ChatGPT {
-		complete = func(ctx context.Context, model string, history []localmodel.Message, tools []byte) (string, error) {
-			return desktop.CompleteSubscription(ctx, model, p.Effort, history, tools)
-		}
+	if err := forward(w, r, p, credential, protocol); err != nil {
+		fail(err.Error())
 	}
-	credential.ServeMessages(w, r, p.Base, protocol, []string{p.Model}, complete)
 }

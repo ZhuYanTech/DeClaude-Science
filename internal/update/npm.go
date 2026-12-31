@@ -14,10 +14,9 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/versions"
 )
 
 const (
@@ -81,8 +80,22 @@ func latest(ctx context.Context, client *http.Client) (release, error) {
 }
 
 func (r release) newer(current string) bool {
-	cmp, err := versions.Compare(r.Version, current)
-	return err == nil && cmp > 0
+	return newerVersion(r.Version, current)
+}
+
+func newerVersion(candidate, installed string) bool {
+	if !stable.MatchString(candidate) || !stable.MatchString(installed) {
+		return false
+	}
+	left, right := strings.Split(candidate, "."), strings.Split(installed, ".")
+	for i, part := range left {
+		a, _ := strconv.Atoi(part)
+		b, _ := strconv.Atoi(right[i])
+		if a != b {
+			return a > b
+		}
+	}
+	return false
 }
 
 func (r release) install(ctx context.Context, client *http.Client, target, current string, stop func(context.Context) error) error {

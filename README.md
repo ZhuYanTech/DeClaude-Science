@@ -28,10 +28,9 @@ declaude-science
 
 ## 构建与发布
 
-在 Apple Silicon Mac 上安装 Go、Node.js 和 Xcode，按 [go.mod](go.mod) 与 [GitHub Actions](.github/workflows/release.yml) 选择版本。将 [CS Manager](https://github.com/ZhuYanTech/CS-Manager) 检出到本地，设置 `CS_MANAGER_DIR` 指向包含 [固定提交](scripts/prepare.mjs) 的仓库。
+在 Apple Silicon Mac 上安装 Go、Node.js 和 Xcode，按 [go.mod](go.mod) 与 [GitHub Actions](.github/workflows/release.yml) 选择版本。检出本仓库后在项目根目录执行以下命令。
 
 ```sh
-export CS_MANAGER_DIR=/path/to/CS-Manager
 make check
 ```
 

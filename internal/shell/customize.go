@@ -2,14 +2,10 @@
 package shell
 
 import (
-	"crypto/sha256"
 	_ "embed"
 	"encoding/base64"
 	"fmt"
 	"strings"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/workspaceassets"
-	"github.com/ZhuYanTech/CS-Manager/resources/workspace"
 )
 
 const Version = "0.1.1"
@@ -35,9 +31,6 @@ var icon512 []byte
 
 //go:embed icons/icon-maskable-512.png
 var maskable512 []byte
-
-//go:embed customize.go
-var patchSource string
 
 // All edits target a single occurrence. Reject unknown distributions instead
 // of partially applying a UI or sending traffic through a mismatched adapter.
@@ -71,50 +64,9 @@ func (s *script) cut(start, end string) string {
 	return part
 }
 
-func runtimeAdapter(raw string) (string, error) {
-	s := script{name: "local-runtime.cjs", text: raw}
-	s.cut("function selectedModel(state)", "function defaultModel(settings)")
-	s.replace("function defaultModel(settings)", "function selectedModel() { return profiles()[0]?.id || DEFAULT_MODEL; }\nfunction defaultModel(settings)")
-	// Match the detected subscription's default in Science's selector when
-	// the user hasn't chosen a workspace-wide effort.
-	s.replace("return readState(settings).effort ?? undefined;", "return selectedEffort(readState(settings));")
-	s.replace("const model = selectedModel(state);", "const model = selectedModel(state); state.effort = selectedEffort(state);")
-	s.replace("const model = selectedModel(next);", "const model = selectedModel(next); next.effort = selectedEffort(next);")
-	s.replace("body.model = model;", `const route = profiles().find(p => p.id === model);
-      if (!route) throw Error('Choose a model in Settings → Model.');
-      body.model = route.model;`)
-	s.replace("headers.delete('content-length');", "headers.delete('content-length'); headers.set('x-declaude-route', route.id);")
-	s.replace("headers: {'Content-Type': 'application/json', ...", "headers: {'Content-Type': 'application/json', 'x-declaude-route': req.headers.get('x-declaude-route') || '', ...")
-	s.replace("const rows = body.data;", "const rows = body.data.length > 1 ? body.data.filter(row => row.id !== DEFAULT_MODEL) : body.data;")
-	s.replace("next.model = input.model || DEFAULT_MODEL;", `if (input.model && input.model !== DEFAULT_MODEL) {
-      const saved = await manage({action: 'prefer', profile: {id: input.model}});
-      if (!saved.ok) throw invalid('Could not save preferred model');
-    }
-    next.model = selectedModel();`)
-	return s.text + "\n" + adapter, s.err
-}
-
-// Install is called once before the first workspace build. Changing any
-// embedded resource invalidates the cached private bundle on the next run.
-func Install() (string, error) {
-	code, err := runtimeAdapter(string(workspace.Adapter))
-	if err != nil {
-		return "", err
-	}
-	workspace.Adapter = []byte(code)
-	workspace.Bootstrap = append(workspace.Bootstrap, []byte("\n"+routes)...)
-	workspaceassets.Customize = customize
-	digest := sha256.New()
-	for _, asset := range [][]byte{[]byte(patchSource), []byte(panel), workspace.Adapter, workspace.Bootstrap, icon192, icon512, maskable512} {
-		digest.Write(asset)
-	}
-	return fmt.Sprintf("%x", digest.Sum(nil)), nil
-}
-
 func customize(web map[string][]byte) error {
 	web["icon-192.png"], web["icon-512.png"], web["icon-maskable-512.png"] = icon192, icon512, maskable512
-	// Keep the original favicon URL for the shell. relabel only drops
-	// precompressed JS/HTML/etc., so explicitly discard stale image copies.
+	// Use the original URLs inside a new, ephemeral browser session.
 	web["favicon.svg"] = []byte(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192"><image width="192" height="192" href="data:image/png;base64,` + base64.StdEncoding.EncodeToString(icon192) + `"/></svg>`)
 	for _, name := range []string{"favicon.svg", "icon-192.png", "icon-512.png", "icon-maskable-512.png"} {
 		delete(web, name+".br")
@@ -129,6 +81,9 @@ func customize(web map[string][]byte) error {
 			s.replace(`"Claude Science"`, `"`+Title+`"`)
 			s.replace(`"Claude"`, `"DeClaude"`)
 		case "assets/index-hy9frvzd.js":
+			s.replace(`if(vut(),(t==null?void 0:t.authenticated)===!1)`, `if(vut(),t?.authenticated===false&&!t.api_mode)`)
+			s.replace(`function yat(e){var t;if(e.settled)return`, `function yat(e){var t;if(e.settled)return !!e.auth?.api_mode||`)
+			s.replace(`defaultModelId:u}=e,d=Vw();f.useEffect(()=>{const h=xIe(`, `defaultModelId:u}=e,d=Vw(),privateWorkspace=Wi()?.api_mode;f.useEffect(()=>{if(privateWorkspace)return;const h=xIe(`)
 			s.replace(`const an="Claude Science",`, `const an="`+Product+`",`)
 			s.replace(`GSe="Beta"`, `GSe="v`+Version+`"`)
 			s.replace(`aat="./favicon.svg"`, `aat="./icon-192.png"`)
@@ -150,8 +105,7 @@ function DCSWordmark(`+wordmark+`){`)
 				`style:{...cat,fontSize:t?e:"clamp(14px,4.1vw,16px)",whiteSpace:t?"nowrap":"normal",lineHeight:1,letterSpacing:"-0.015em"},children:an`)
 			s.replace("const c=e?`Claude ${e}`:\"Claude\",u=n?", "const c=e===\""+Product+"\"?e:e?`Claude ${e}`:\"Claude\",u=n?")
 		case "assets/ProjectSettings-kkg1tokm.js":
-			s.cut("if(!a)return v;if(a.api_mode)return n.jsxs(B.Root,", "const m=()=>_e();")
-			s.replace("const m=()=>_e();", "if(!a||a.api_mode)return v;const m=()=>_e();")
+			s.replace("if(!a)return v;const m=()=>_e();", "if(a?.api_mode||!a)return v;const m=()=>_e();")
 		case "assets/ControlPanelModal-eydnf6zm.js":
 			settings(&s)
 		}
@@ -159,6 +113,8 @@ function DCSWordmark(`+wordmark+`){`)
 			return s.err
 		}
 		web[name] = []byte(s.text)
+		delete(web, name+".br")
+		delete(web, name+".gz")
 	}
 	return nil
 }
@@ -172,7 +128,8 @@ func settings(s *script) {
 	block := s.cut(`e.jsxs(me,{title:"Model",children:[e.jsx(oi,{}),`, `e.jsxs(me,{title:"Notifications",`)
 	s.replace(`e.jsx("div",{className:E==="general"?"":"hidden",children:An})`,
 		`E==="model"&&e.jsxs("div",{className:"p-4","data-testid":"settings-panel-model",children:[e.jsx(DCSModels,{refresh:m,preferred:k?.state?.model}),`+block+`]}),e.jsx("div",{className:E==="general"?"":"hidden",children:An})`)
-	s.replace(`D?.api_mode?e.jsx(me,{title:"Local API",children:e.jsx(W,{label:"Model source",description:"Models are supplied by your local API."})}):Bt`, `!D?.api_mode&&Bt`)
+	s.replace(`Bt&&(Ke||Se||zt&&ut)`, `!D?.api_mode&&Bt&&(Ke||Se||zt&&ut)`)
+	s.replace(`label:"Default model",description:ot?`, `label:"Default model",description:ot&&!D?.api_mode?`)
 	s.cut("function Ci({stateOverride:t})", "const _i=o.lazy(")
 	s.text += "\n" + strings.ReplaceAll(panel, "__VERSION__", Version)
 }

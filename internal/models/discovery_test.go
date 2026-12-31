@@ -12,8 +12,6 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/chatgpt"
 )
 
 func sourceStatus(t *testing.T, l *Library, action, name string) sourceResult {
@@ -43,7 +41,7 @@ func TestStartupDiscovery(t *testing.T) {
 				return sourceResult{}, ctx.Err()
 			}
 		}
-		return sourceResult{Catalog: chatgpt.Catalog{Models: []chatgpt.Model{{ID: name + "-one"}}}}, nil
+		return sourceResult{Catalog: Catalog{Models: []Model{{ID: name + "-one"}}}}, nil
 	}
 	ctx, cancel := context.WithTimeout(t.Context(), 4*time.Second)
 	defer cancel()

@@ -10,8 +10,6 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/science"
 )
 
 // Interactive browser acceptance. A private one-shot pipe hands the launch
@@ -25,7 +23,7 @@ func TestWorkspace(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.RemoveAll(root)
-	science.SupportDir = func() (string, error) { return root, nil }
+
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
@@ -44,7 +42,7 @@ func TestWorkspace(t *testing.T) {
 		}
 	}))
 	defer api.Close()
-	link, stop, err := start(t.Context(), func(step string) { t.Log(step) })
+	link, stop, err := start(t.Context(), root, func(step string) { t.Log(step) })
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,8 +12,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/ZhuYanTech/CS-Manager/internal/localmodel"
-	"github.com/ZhuYanTech/CS-Manager/internal/ownedfile"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/privatefile"
 )
 
 const (
@@ -51,7 +50,7 @@ func Open(home string) (*Library, error) {
 		items: []Profile{}, keys: make(map[string]string),
 		scans: make(map[string]*sourceScan), detect: detectSource,
 	}
-	raw, err := ownedfile.Read(l.file, maxConfig, true)
+	raw, err := privatefile.Read(l.file, maxConfig)
 	if errors.Is(err, os.ErrNotExist) {
 		return l, nil
 	}
@@ -61,7 +60,7 @@ func Open(home string) (*Library, error) {
 	seen := map[string]bool{}
 	for _, p := range l.items {
 		n, err := p.normalize()
-		if err != nil || n != p || seen[p.ID] || !strings.HasPrefix(p.ID, "dcs-") || !localmodel.ValidID(p.ID) {
+		if err != nil || n != p || seen[p.ID] || !strings.HasPrefix(p.ID, "dcs-") || !ValidID(p.ID) {
 			return nil, errors.New("模型配置无效，请检查 declaude-models.json")
 		}
 		seen[p.ID] = true
@@ -72,24 +71,24 @@ func Open(home string) (*Library, error) {
 func (p Profile) normalize() (Profile, error) {
 	p.Name = strings.TrimSpace(p.Name)
 	p.Model = strings.TrimSpace(p.Model)
-	if !localmodel.ValidID(p.Model) || len(p.Name) > 120 || strings.ContainsAny(p.Name, "\r\n\t") {
+	if !ValidID(p.Model) || len(p.Name) > 120 || strings.ContainsAny(p.Name, "\r\n\t") {
 		return p, errors.New("请确认配置名称和模型 ID")
 	}
 	if p.Protocol == ChatGPT {
-		if p.Base != "" || p.Auth != "" || p.KeyRequired || p.Effort != "" && (len(p.Effort) > 32 || !localmodel.ValidID(p.Effort)) {
+		if p.Base != "" || p.Auth != "" || p.KeyRequired || p.Effort != "" && (len(p.Effort) > 32 || !ValidID(p.Effort)) {
 			return p, errors.New("ChatGPT 配置无效")
 		}
 		return p, nil
 	}
-	if p.Effort != "" || p.Auth != "" && p.Auth != localmodel.Bearer && p.Auth != localmodel.XAPIKey {
+	if p.Effort != "" || p.Auth != "" && p.Auth != Bearer && p.Auth != XAPIKey {
 		return p, errors.New("请检查认证方式或推理强度")
 	}
 	var err error
 	switch p.Protocol {
 	case Magpie:
-		p.Base, err = localmodel.BaseURL(p.Base)
-	case localmodel.OpenAI, localmodel.Responses, localmodel.Anthropic:
-		p.Base, err = localmodel.ProviderBaseURL(p.Base)
+		p.Base, err = baseURL(p.Base, true)
+	case OpenAI, Responses, Anthropic:
+		p.Base, err = baseURL(p.Base, false)
 	default:
 		err = errors.New("请选择有效的接口协议")
 	}

@@ -40,4 +40,4 @@
 
 ### AI 执行记录 · [本版详情](versions/v0.1.1.md)
 
-- 完成 macOS arm64 的 npm 安装包、按标签发布的 GitHub Actions 和 About 更新功能。本机检查、离线安装、忙碌回退及隔离环境的手动和自动更新重启均通过。[验证记录与发布状态](versions/v0.1.1.md)
+- 工作区和模型接入已改为本仓独立实现，完成 macOS arm64 安装包、按标签发布的 GitHub Actions 和 About 更新功能。独立构建、双模型对话、离线安装、忙碌回退及手动和自动更新重启均通过。[验证记录与发布状态](versions/v0.1.1.md)

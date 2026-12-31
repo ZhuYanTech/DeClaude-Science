@@ -4,20 +4,16 @@ import (
 	"context"
 	"errors"
 	"time"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/chatgpt"
-	"github.com/ZhuYanTech/CS-Manager/internal/localmodel"
-	"github.com/ZhuYanTech/CS-Manager/internal/magpie"
 )
 
 // Discovery is read-only. Results describe a local source, never a saved
 // route. In particular a newly discovered address cannot inherit a key.
 type sourceResult struct {
-	Base    string          `json:"base,omitempty"`
-	Version string          `json:"version,omitempty"`
-	Catalog chatgpt.Catalog `json:"catalog"`
-	MS      int64           `json:"ms"`
-	Problem string          `json:"problem,omitempty"`
+	Base    string  `json:"base,omitempty"`
+	Version string  `json:"version,omitempty"`
+	Catalog Catalog `json:"catalog"`
+	MS      int64   `json:"ms"`
+	Problem string  `json:"problem,omitempty"`
 }
 
 type sourceScan struct {
@@ -26,11 +22,11 @@ type sourceScan struct {
 	result  sourceResult
 }
 
-func providerModels(ctx context.Context, key localmodel.APIKey, base, protocol string) (chatgpt.Catalog, error) {
+func providerModels(ctx context.Context, key APIKey, base, protocol string) (Catalog, error) {
 	ids, err := key.ProviderCatalog(ctx, base, protocol)
-	var catalog chatgpt.Catalog
+	var catalog Catalog
 	for _, id := range ids {
-		catalog.Models = append(catalog.Models, chatgpt.Model{ID: id})
+		catalog.Models = append(catalog.Models, Model{ID: id})
 	}
 	return catalog, err
 }
@@ -40,15 +36,15 @@ func detectSource(ctx context.Context, protocol string) (sourceResult, error) {
 	var err error
 	switch protocol {
 	case Magpie:
-		gateway, probeErr := magpie.Discover(ctx)
+		gateway, probeErr := findGateway(ctx)
 		if probeErr != nil {
 			return result, probeErr
 		}
 		result.Base, result.Version = gateway.Base, gateway.Version
 		// Keep the verified endpoint even if its catalog needs a gateway key.
-		result.Catalog, err = providerModels(ctx, localmodel.APIKey{}, gateway.Base, localmodel.OpenAI)
+		result.Catalog, err = providerModels(ctx, APIKey{}, gateway.Base, OpenAI)
 	case ChatGPT:
-		result.Catalog, err = chatgpt.Discover(ctx, nil)
+		result.Catalog, err = subscriptionCatalog(ctx)
 	default:
 		err = errors.New("Unknown model source.")
 	}

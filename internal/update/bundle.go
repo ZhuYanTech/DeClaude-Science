@@ -11,8 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/shell"
-	"github.com/ZhuYanTech/CS-Manager/internal/versions"
+	"github.com/ZhuYanTech/DeClaude-Science/internal/shell"
 	"golang.org/x/sys/unix"
 )
 
@@ -72,7 +71,7 @@ func Install(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if cmp, _ := versions.Compare(old, shell.Version); cmp >= 0 {
+		if !newerVersion(shell.Version, old) {
 			return nil
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {

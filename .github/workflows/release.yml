@@ -10,19 +10,13 @@ permissions:
 
 jobs:
   check:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: ZhuYanTech/CS-Manager
-          ref: 8fe005cf183accec6bacc12217d040512da6e68f
-          path: .build/upstream
-          persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -31,8 +25,6 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - name: Test, build and install the npm archive
-        env:
-          CS_MANAGER_DIR: .build/upstream
         run: |
           test "$(uname -m)" = arm64
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then

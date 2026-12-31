@@ -9,9 +9,6 @@ import (
 	"os/exec"
 	"strings"
 	"testing"
-
-	"github.com/ZhuYanTech/CS-Manager/internal/workspaceassets"
-	"github.com/ZhuYanTech/CS-Manager/resources/workspace"
 )
 
 func TestUpdatePanel(t *testing.T) {
@@ -23,38 +20,34 @@ func TestUpdatePanel(t *testing.T) {
 }
 
 func TestPinnedAssets(t *testing.T) {
-	if _, err := Install(); err != nil {
-		t.Fatal(err)
-	}
-	raw, err := os.ReadFile("/Applications/Claude Science.app/Contents/Resources/bin/claude-science")
-	if errors.Is(err, os.ErrNotExist) {
+	if _, err := os.Stat(Source); errors.Is(err, os.ErrNotExist) {
 		t.Skip("requires Claude Science 0.1.76 installed in /Applications")
 	}
+	raw, err := ReadSource()
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, files, err := workspaceassets.Build(raw, workspace.FolderPicker)
+	if err := adaptEntry(raw); err != nil {
+		t.Fatal(err)
+	}
+	files, err := webFiles(raw)
 	if err != nil {
 		t.Fatal(err)
 	}
-	scripts := map[string][]byte{"bootstrap": workspace.Bootstrap, "adapter": workspace.Adapter}
-	for name, data := range files {
-		if strings.HasSuffix(name, ".br") && strings.Contains(name, "ControlPanelModal") {
-			t.Fatal(name)
+	scripts := map[string][]byte{"adapter": []byte(adapter + "\n" + routes), "entry": raw[entryStart:entryEnd]}
+	for _, base := range []string{"assets/index-hy9frvzd", "assets/ProjectSettings-kkg1tokm", "assets/ControlPanelModal-eydnf6zm"} {
+		if len(files[base+".js.br"]) > 0 || len(files[base+".js.gz"]) > 0 {
+			t.Fatal(base)
 		}
-		for _, base := range []string{"assets/index-hy9frvzd", "assets/ProjectSettings-kkg1tokm", "assets/ControlPanelModal-eydnf6zm"} {
-			if strings.HasPrefix(name, base+"-cs-local-") && strings.HasSuffix(name, ".js") {
-				scripts[base] = data
-			}
-		}
+		scripts[base] = files[base+".js"]
 	}
 	if len(scripts) != 5 || !bytes.Contains(files["index.html"], []byte(Title)) {
-		t.Fatal("missing relabeled scripts or title")
+		t.Fatal("missing scripts or title")
 	}
 	checkBrand(t, files, scripts["assets/index-hy9frvzd"])
 	for name, script := range scripts {
 		kind := "module"
-		if name == "bootstrap" || name == "adapter" {
+		if name == "adapter" {
 			kind = "commonjs"
 		}
 		cmd := exec.Command("node", "--input-type="+kind, "--check")
