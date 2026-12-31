@@ -25,3 +25,19 @@
 - 已构建并启动 macOS Apple Silicon 版 DeClaude Science v0.1.0，验证免登录进入项目页、设置直达、Capabilities 下的 Model 与新版 About。自定义 API 在本机测试服务上完成双模型对话，Magpie 与 ChatGPT 已读到模型目录，`make check` 通过。[验收截图与边界](versions/v0.1.0.md#本机交付与验收)
 - 修复 Magpie 与 ChatGPT 启动时未自动检测的问题。空配置打开 Model 即显示 8 个和 16 个模型，首选切换与刷新已实测，`make check` 通过。[自动检测与验收](versions/v0.1.0.md#magpie-和-chatgpt-自动检测修复)
 - 完成双螺旋 D 标志，应用图标、原生窗口标题和工作台标题共用同一母图。已在本机重启并核对系统图标，浅色、深色及窄屏验收和 `make check` 均通过。[图标和页面截图](versions/v0.1.0.md#应用图标和标题标志)
+
+## v0.1.1
+
+### 本版目标
+- 安装包托管到 npm
+- 增加 GitHub action
+  - 最简化的完成 CI 和 release，当前只考虑 macOS
+  - 以版本号命名发布，完成 npm 发布
+- 补齐前一版本的缺失的升级功能
+  - 手动检查更新，自动更新选项
+  - 从 npm 下载更新包，完成更新自动重启
+  - 更新日志链接
+
+### AI 执行记录 · [本版详情](versions/v0.1.1.md)
+
+- 完成 macOS arm64 的 npm 安装包、按标签发布的 GitHub Actions 和 About 更新功能。本机检查、离线安装、忙碌回退及隔离环境的手动和自动更新重启均通过。[验证记录与发布状态](versions/v0.1.1.md)

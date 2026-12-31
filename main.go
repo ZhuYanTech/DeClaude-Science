@@ -6,12 +6,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"time"
 
 	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/models"
 	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/shell"
+	"github.com/ZhuYanTech/CS-Manager/declaude-science/internal/update"
 	"github.com/ZhuYanTech/CS-Manager/internal/macworkspace"
 	"github.com/ZhuYanTech/CS-Manager/internal/science"
 	"github.com/egoist/mygo"
@@ -39,11 +41,18 @@ func start(ctx context.Context, progress func(string)) (string, func(), error) {
 	if err = macworkspace.PrepareHome(layout); err != nil {
 		return "", nil, err
 	}
+	updates := update.New(ctx, layout.Home, macworkspace.Stop, func() { mygo.App.Relaunch() })
+	if updates.Startup(progress) {
+		return "", nil, nil
+	}
 	library, err := models.Open(layout.Home)
 	if err != nil {
 		return "", nil, err
 	}
-	bridge, err := macworkspace.Listen(layout.Home, token, library.Handler())
+	mux := http.NewServeMux()
+	mux.Handle("POST /updates", updates)
+	mux.Handle("/", library.Handler())
+	bridge, err := macworkspace.Listen(layout.Home, token, mux)
 	if err != nil {
 		return "", nil, err
 	}
@@ -72,6 +81,13 @@ func start(ctx context.Context, progress func(string)) (string, func(), error) {
 func main() {
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		fmt.Println(shell.Title)
+		return
+	}
+	if len(os.Args) == 2 && os.Args[1] == "--install" {
+		if err := update.Install(context.Background()); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
 		return
 	}
 	science.SupportDir = appSupport
@@ -109,7 +125,7 @@ func main() {
 				}
 			})
 			done <- stop
-			if ctx.Err() != nil {
+			if ctx.Err() != nil || (link == "" && err == nil) {
 				return
 			}
 			if err != nil {

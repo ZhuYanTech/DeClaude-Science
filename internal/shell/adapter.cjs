@@ -16,12 +16,12 @@ function selectedEffort(state) {
   return ['low', 'medium', 'high', 'max'].includes(effort) ? effort : undefined;
 }
 
-async function manage(command) {
+async function manage(command, endpoint = 'settings') {
   if (!/^[a-f0-9]{64}$/.test(provider) || active() !== 'http://127.0.0.1:1') throw Error('Invalid model source');
   const unix = path.join(process.env.CS_LOCAL_HOME, '.model-' + provider.slice(0, 16));
   const stat = fs.lstatSync(unix);
   if (!stat.isSocket() || stat.uid !== process.getuid() || (stat.mode & 0o077)) throw Error('Invalid socket');
-  return fetch('http://localhost/settings', {
+  return fetch('http://localhost/' + endpoint, {
     unix, method: 'POST', redirect: 'error', signal: AbortSignal.timeout(25000),
     headers: {'Content-Type': 'application/json'}, body: JSON.stringify(command)
   });

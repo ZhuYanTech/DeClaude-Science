@@ -1,5 +1,6 @@
-.PHONY: build prepare test check smoke
+.PHONY: build prepare test check smoke package
 APP := dist/DeClaude Science.app
+VERSION := $(shell node -p "require('./npm/package.json').version")
 
 prepare:
 	node scripts/prepare.mjs
@@ -13,7 +14,7 @@ build: prepare
 	app="$$stage/DeClaude Science.app"; mkdir -p "$$app/Contents/MacOS" "$$app/Contents/Resources"; \
 	go build -trimpath -o "$$app/Contents/MacOS/DeClaude Science" .; \
 	cp .build/DeClaude.icns "$$app/Contents/Resources/"; \
-	cp scripts/Info.plist "$$app/Contents/Info.plist"; \
+	sed 's/>VERSION</>$(VERSION)</g' scripts/Info.plist > "$$app/Contents/Info.plist"; \
 	if xcrun --find actool >/dev/null 2>&1 && xcodebuild -version | awk '/^Xcode / { ok = $$2+0 >= 26 } END { exit !ok }'; then \
 		mkdir "$$stage/catalog"; \
 		xcrun actool assets/DeClaude.icon --compile "$$stage/catalog" --output-format human-readable-text \
@@ -31,16 +32,25 @@ build: prepare
 	codesign --force --sign - "$$app"; \
 	codesign --verify --deep --strict "$$app"; \
 	go run github.com/ZhuYanTech/CS-Manager/internal/macpublish "$$app" "$(APP)"; \
-	"$(APP)/Contents/MacOS/DeClaude Science" --version
+	version=$$("$(APP)/Contents/MacOS/DeClaude Science" --version); \
+	echo "$$version"; test "$$version" = "DeClaude Science v$(VERSION)"
 
 test: prepare
 	test -z "$$(gofmt -l *.go internal)"
 	node --check scripts/prepare.mjs
+	node --check scripts/package.mjs
+	node --check npm/bin/declaude-science.cjs
+	node --check internal/shell/adapter.cjs
+	node --check internal/shell/routes.cjs
 	node --check internal/shell/panel.js
 	go test -race -count=1 ./...
 	go vet ./...
 
-check: test build
+package: build
+	node scripts/package.mjs
+	DCS_PACKAGE="$(CURDIR)/dist/zhuyan-tech-declaude-science-$(VERSION).tgz" go test -count=1 -run '^TestPackage$$' -v ./internal/update
+
+check: test package
 
 smoke: prepare
 	DCS_SMOKE=1 go test -run '^TestWorkspace$$' -v -count=1 -timeout=25m .

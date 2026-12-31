@@ -1,33 +1,82 @@
 // Appended to the pinned ControlPanelModal module. e/o are its JSX runtime
 // and React. me, W, O and et are its section, setting row, button and select.
 function Ci() {
+  const [state, setState] = o.useState(null);
+  const [pending, setPending] = o.useState(false);
+  const [error, setError] = o.useState('');
+  const phase = state?.phase;
+  const busy = ['checking', 'installing', 'restarting'].includes(phase);
+  const available = phase === 'available';
+  const version = state?.latest || '__VERSION__';
+  const messages = {
+    checking: 'Checking npm for updates…',
+    current: 'You’re up to date.',
+    available: 'DeClaude Science v' + version + ' is available.',
+    installing: 'Downloading and verifying v' + version + '…',
+    restarting: 'Restarting DeClaude Science…'
+  };
+  async function run(action, extra = {}) {
+    setPending(true);
+    setError('');
+    try {
+      setState(await dcsSettings({action, ...extra}, 'updates'));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setPending(false);
+    }
+  }
+  o.useEffect(() => { run('status'); }, []);
+  o.useEffect(() => {
+    if (busy && !pending && !error) {
+      const timer = setTimeout(() => run('status'), 800);
+      return () => clearTimeout(timer);
+    }
+  }, [state, pending, error]);
+
+  const label = 'Automatic updates';
+  const issue = error || state?.error;
   return e.jsx(me, {
     title: 'About', id: 'settings-version-section',
-    children: e.jsx('div', {
+    children: e.jsxs('div', {
       'data-testid': 'settings-version-section',
-      children: e.jsx(W, {
-        label: 'DeClaude Science v__VERSION__',
-        description: e.jsxs('div', {children: [
-          e.jsx('div', {children: 'Claude Science 0.1.76 · 806773b6 · Local workspace'}),
-          e.jsx('div', {children: 'Update checks will be available after the first release.'})
-        ]}),
-        control: e.jsx(O, {variant: 'secondary', disabled: true, 'data-testid': 'settings-check-updates',
-          children: 'Check for updates'})
-      })
+      children: [
+        e.jsx(W, {
+          label: 'DeClaude Science v__VERSION__',
+          description: e.jsxs('div', {children: [
+            e.jsx('div', {children: 'Claude Science 0.1.76 · 806773b6 · Local workspace'}),
+            e.jsx('a', {href: 'https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v' + version,
+              rel: 'noopener noreferrer', target: '_blank', style: {textDecoration: 'underline'},
+              children: 'Release notes for v' + version}),
+            e.jsx('div', {role: 'status', 'aria-live': 'polite', children: issue || messages[phase]})
+          ]}),
+          control: e.jsx(O, {variant: available ? 'primary' : 'secondary', disabled: pending || (busy && !error),
+            'data-testid': 'settings-check-updates',
+            onClick: () => error ? run('status') : available ? run('install', {version}) : run('check'),
+            children: error ? 'Retry' : available ? 'Update and restart' : phase === 'checking' ? 'Checking…' :
+              busy ? 'Updating…' : 'Check for updates'})
+        }),
+        e.jsx(W, {
+          label, description: 'On launch, install new versions from npm and restart automatically.',
+          control: e.jsx(Ce, {checked: !!state?.auto, disabled: !state || pending || busy,
+            'aria-label': label, 'data-testid': 'declaude-auto-updates',
+            onCheckedChange: enabled => run('auto', {enabled})})
+        })
+      ]
     })
   });
 }
 
-async function dcsSettings(command) {
+async function dcsSettings(command, section = 'models') {
   const token = document.cookie.match(/(?:^|;\s*)operon_csrf=([^;]*)/);
   if (!token) throw Error('Reopen this workspace to restore your session.');
-  const response = await fetch('/api/preferences/declaude-models', {
+  const response = await fetch('/api/preferences/declaude-' + section, {
     method: 'POST', credentials: 'same-origin', mode: 'same-origin', redirect: 'error', cache: 'no-store',
     headers: {'Content-Type': 'application/json', 'X-Operon-Csrf': decodeURIComponent(token[1])},
     body: JSON.stringify(command)
   });
   const data = await response.json();
-  if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Could not update model settings.');
+  if (!response.ok) throw Error(typeof data.detail === 'string' ? data.detail : 'Could not update settings.');
   return data;
 }
 

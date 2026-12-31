@@ -3,6 +3,7 @@ package shell
 import (
 	"bytes"
 	"encoding/base64"
+	"errors"
 	"image/png"
 	"os"
 	"os/exec"
@@ -13,11 +14,22 @@ import (
 	"github.com/ZhuYanTech/CS-Manager/resources/workspace"
 )
 
+func TestUpdatePanel(t *testing.T) {
+	rendered := strings.ReplaceAll(panel, "__VERSION__", Version)
+	if !strings.Contains(rendered, Title) || !strings.Contains(rendered, "Update and restart") ||
+		!strings.Contains(rendered, "Automatic updates") || !strings.Contains(rendered, "releases/tag/v") {
+		t.Fatal("incomplete update panel")
+	}
+}
+
 func TestPinnedAssets(t *testing.T) {
 	if _, err := Install(); err != nil {
 		t.Fatal(err)
 	}
 	raw, err := os.ReadFile("/Applications/Claude Science.app/Contents/Resources/bin/claude-science")
+	if errors.Is(err, os.ErrNotExist) {
+		t.Skip("requires Claude Science 0.1.76 installed in /Applications")
+	}
 	if err != nil {
 		t.Fatal(err)
 	}

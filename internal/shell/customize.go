@@ -12,7 +12,7 @@ import (
 	"github.com/ZhuYanTech/CS-Manager/resources/workspace"
 )
 
-const Version = "0.1.0"
+const Version = "0.1.1"
 const Product = "DeClaude Science"
 const Title = Product + " v" + Version
 

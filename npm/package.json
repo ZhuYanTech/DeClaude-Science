@@ -1,0 +1,12 @@
+{
+  "name": "@zhuyan-tech/declaude-science",
+  "version": "0.1.1",
+  "description": "DeClaude Science for Apple Silicon Macs",
+  "repository": { "type": "git", "url": "git+https://github.com/ZhuYanTech/DeClaude-Science.git" },
+  "bin": { "declaude-science": "bin/declaude-science.cjs" },
+  "files": ["bin/declaude-science.cjs", "DeClaude Science.app/Contents"],
+  "os": ["darwin"],
+  "cpu": ["arm64"],
+  "engines": { "node": ">=20" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org/" }
+}
