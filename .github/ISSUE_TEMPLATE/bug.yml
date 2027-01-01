@@ -1,0 +1,28 @@
+name: 问题反馈
+description: 报告安装、启动、模型、文件或更新问题
+title: "[问题] "
+body:
+  - type: markdown
+    attributes:
+      value: "请用公开样本复现。不要附真实论文、工作区、密钥、一次性链接或完整日志。漏洞请[私密报告](https://github.com/ZhuYanTech/DeClaude-Science/security/advisories/new)。"
+  - type: textarea
+    id: environment
+    attributes:
+      label: 环境
+      description: macOS 与芯片、关于中的应用版本、安装方式、内核来源、模型协议和界面语言。npm 安装另写命令行版本。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 最短复现步骤
+      placeholder: 从打开应用开始，写出每一次点击、选择和输入。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 预期与实际结果
+      description: 包含脱敏错误、出现频率和已试过的解决办法。
+    validations:
+      required: true

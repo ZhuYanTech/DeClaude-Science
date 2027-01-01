@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const Version = "0.1.3"
+const Version = "0.1.4"
 const Product = "DeClaude Science"
 const Title = Product + " v" + Version
 

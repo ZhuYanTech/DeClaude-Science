@@ -1,0 +1,18 @@
+name: 改进建议
+description: 建议一项可以单独验收的改进
+title: "[建议] "
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: 想解决什么问题
+      description: 请用公开材料描述现有操作和卡住的步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 建议改动和验收方法
+      description: 哪个页面、哪一步、出现什么结果就算完成？请勿上传敏感数据。
+    validations:
+      required: true

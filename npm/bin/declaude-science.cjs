@@ -4,12 +4,12 @@ const {join} = require('node:path');
 const {homedir} = require('node:os');
 
 const args = process.argv.slice(2);
-if (args.length > 1 || (args.length === 1 && !['--version', '--install', '--help'].includes(args[0]))) {
-  console.error('Usage: declaude-science [--install | --version | --help]');
+if (args.length > 1 || (args.length === 1 && !['--version', '--install', '--licenses', '--help'].includes(args[0]))) {
+  console.error('Usage: declaude-science [--install | --version | --licenses | --help]');
   process.exit(2);
 }
 if (args[0] === '--help') {
-  console.log('declaude-science installs and opens the app in ~/Applications. Use --install to install only or --version to check the packaged version.');
+  console.log('declaude-science installs and opens the app in ~/Applications. Use --install to install only or --version to check the packaged version. Use --licenses to print the licenses.');
   process.exit(0);
 }
 const app = 'DeClaude Science.app';

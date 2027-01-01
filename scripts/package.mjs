@@ -29,6 +29,8 @@ try {
   run('npm', ['install', '--global', '--prefix', home, '--offline', '--ignore-scripts', '--no-audit', '--no-fund', file]);
   const cli = join(home, 'bin/declaude-science');
   assert.equal(run(cli, ['--version']), title);
+  assert.equal(run(cli, ['--licenses']), ['LICENSE', 'THIRD_PARTY_NOTICES.txt']
+    .map(path => readFileSync(path, 'utf8').trimEnd()).join('\n\n'));
   run(cli, ['--install']);
   run(cli, ['--install']);
   const installed = join(home, 'Applications', app);

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -76,4 +77,53 @@ func TestWorkspace(t *testing.T) {
 		case <-time.After(500 * time.Millisecond):
 		}
 	}
+}
+
+// Exercise the backup instructions with a disposable home and a real kernel.
+func TestRestoreWorkspace(t *testing.T) {
+	if os.Getenv("DCS_RESTORE_SMOKE") != "1" {
+		t.Skip("requires the pinned runtime and launches a local workspace twice")
+	}
+	root, err := os.MkdirTemp("/private/tmp", "dcs-restore-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(root)
+	home := workspace.Home(root)
+	openAndQuit := func() {
+		t.Helper()
+		_, stop, err := start(t.Context(), root, shell.ReadLanguage(home, []string{"zh-Hans"}), func(string, string, int) {})
+		if err != nil {
+			t.Fatal(err)
+		}
+		stop()
+	}
+	openAndQuit()
+	data := filepath.Join(root, ".declaude-science")
+	sample := filepath.Join(data, "artifacts", "sample.txt")
+	if err := os.MkdirAll(filepath.Dir(sample), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(sample, []byte("public sample"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	run := func(bin string, args ...string) {
+		t.Helper()
+		if out, err := exec.CommandContext(t.Context(), bin, args...).CombinedOutput(); err != nil {
+			t.Fatal(bin, err, string(out))
+		}
+	}
+	for _, dir := range []string{home, data} {
+		run("/usr/bin/ditto", dir, dir+"-backup")
+		if err := os.Rename(dir, dir+"-old"); err != nil {
+			t.Fatal(err)
+		}
+		run("/usr/bin/ditto", dir+"-backup", dir)
+		run("/usr/bin/diff", "-qr", dir+"-old", dir)
+	}
+	openAndQuit()
+	if b, err := os.ReadFile(sample); err != nil || string(b) != "public sample" {
+		t.Fatal("restored sample missing", err)
+	}
+	t.Log("Restored both directories, diff OK, reopened and checked sample")
 }

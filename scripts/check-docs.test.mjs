@@ -85,3 +85,11 @@ for (const [name, changes, expected] of [
 ]) {
   test(name, t => assert.throws(() => checkDocs(fixture(t, changes)), expected));
 }
+
+test('检查首页延伸指南内的截图和链接', t => {
+  const root = fixture(t, {
+    'README.md': files['README.md'] + '\n[示例](docs/example.md#操作)',
+    'docs/example.md': '## 操作\n![结果](missing.png)',
+  });
+  assert.throws(() => checkDocs(root), /example.md.*missing.png/);
+});

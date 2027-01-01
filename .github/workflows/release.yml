@@ -97,7 +97,10 @@ jobs:
           fi
           # Check every published digest, including on a retry that reuses a release.
           gh release view "$GITHUB_REF_NAME" --json assets,isDraft,isPrerelease > "$RUNNER_TEMP/release.json"
+          gh release download "$GITHUB_REF_NAME" --dir "$RUNNER_TEMP/public" --pattern '*.tgz' --pattern '*.zip' --pattern '*.dmg'
           for file in "${files[@]}"; do
+            cmp "$file" "$RUNNER_TEMP/public/$file"
+            echo "Verified GitHub download: $file"
             expected="sha256:$(sha256sum "$file" | cut -d' ' -f1)"
             jq -e --arg file "$file" --arg hash "$expected" '
               (.isDraft == false and .isPrerelease == false) and
@@ -134,7 +137,7 @@ jobs:
               cmp "$file" "$RUNNER_TEMP/registry.tgz"
               echo "Verified $name@$version on npm"
               {
-                printf '## %s\n\nGitHub 三个附件的 SHA-256 已核对。npm latest 指向 %s，公网 tgz 与 GitHub 附件逐字节一致。\n\n```text\n' "$GITHUB_REF_NAME" "$version"
+                printf '## %s\n\nGitHub 三个附件的 SHA-256 和下载内容已核对。npm latest 指向 %s，公网 tgz 与 GitHub 附件逐字节一致。\n\n```text\n' "$GITHUB_REF_NAME" "$version"
                 cat "$RUNNER_TEMP/SHA256SUMS"
                 printf '```\n'
               } >> "$GITHUB_STEP_SUMMARY"

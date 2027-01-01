@@ -108,6 +108,15 @@ export function checkDocs(root, releaseTag) {
   checkLinks(root, 'AGENTS.md', prose(get('AGENTS.md')));
   checkLinks(root, 'README.md', readme);
   checkLinks(root, file, clean);
+  // Follow the guides linked from the landing page without imposing
+  // current conventions on the historical version archive.
+  for (const [, , path] of readme.matchAll(links)) {
+    const guide = path.split('#')[0];
+    if (/^(?:docs\/[^/]+|CONTRIBUTING|SECURITY|CODE_OF_CONDUCT)\.md$/.test(guide) &&
+        !['docs/versions.md', 'docs/background.md'].includes(guide)) {
+      checkLinks(root, guide, prose(get(guide)));
+    }
+  }
 
   const prefix = `${repo}/blob/${tag}/`;
   const body = publicLinks(notes, file, tag);

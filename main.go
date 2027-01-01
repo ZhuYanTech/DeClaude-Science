@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -62,7 +63,20 @@ func start(ctx context.Context, home string, language shell.Language, report she
 	}, nil
 }
 
+// Keep notices inside the executable. Older updaters reject new archive paths.
+//
+//go:embed LICENSE
+var license string
+
+//go:embed THIRD_PARTY_NOTICES.txt
+var thirdPartyNotices string
+
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--licenses" {
+		fmt.Println(license)
+		fmt.Print(thirdPartyNotices)
+		return
+	}
 	if len(os.Args) == 2 && os.Args[1] == "--version" {
 		fmt.Println(shell.Title)
 		return

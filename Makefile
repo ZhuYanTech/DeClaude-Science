@@ -16,9 +16,9 @@ build: prepare
 	sed 's/>VERSION</>$(VERSION)</g' scripts/Info.plist > "$$app/Contents/Info.plist"; \
 	if xcrun --find actool >/dev/null 2>&1 && xcodebuild -version | awk '/^Xcode / { ok = $$2+0 >= 26 } END { exit !ok }'; then \
 		mkdir "$$stage/catalog"; \
-		xcrun actool assets/DeClaude.icon --compile "$$stage/catalog" --output-format human-readable-text \
+		xcrun actool "$(CURDIR)/assets/DeClaude.icon" --compile "$(CURDIR)/$$stage/catalog" --output-format human-readable-text \
 			--platform macosx --target-device mac --minimum-deployment-target 13.0 --app-icon DeClaude \
-			--output-partial-info-plist "$$stage/catalog/icons.plist"; \
+			--output-partial-info-plist "$(CURDIR)/$$stage/catalog/icons.plist"; \
 		cp "$$stage/catalog/Assets.car" "$$app/Contents/Resources/"; \
 		plutil -insert CFBundleIconName -string DeClaude "$$app/Contents/Info.plist"; \
 	fi; \
