@@ -155,3 +155,52 @@ assert.deepEqual(list().models.anthropic,[{id:"Save",name:"Settings"}]);`)...))
 		t.Fatalf("%v: %s", err, out[max(0, len(out)-650):])
 	}
 }
+
+// English is also the source language. A missing override silently exposes
+// the original wording, even when the Chinese entry is correct.
+func TestWorkspaceWording(t *testing.T) {
+	en := Language{Preference: "en"}
+	zh := Language{Preference: "zh-Hans"}
+	for _, tc := range []struct{ key, english, chinese string }{
+		{"Chat with Claude", "Create in a session", "通过会话创建"},
+		{"Instructions for Claude", "Project instructions", "项目指令"},
+		{"Default", "Default", "默认"},
+		{"New category", "New category", "新建分类"},
+		{"Off = saved and searchable, but never auto-injected into Claude's context", "When off, you can still save and search notes, but they won’t be added to the session context automatically.", "关闭后仍可保存和搜索笔记，但笔记不会自动加入会话上下文。"},
+	} {
+		if got := en.Text(tc.key); got != tc.english {
+			t.Errorf("en %q: %s", tc.key, got)
+		}
+		if got := zh.Text(tc.key); got != tc.chinese {
+			t.Errorf("zh %q: %s", tc.key, got)
+		}
+	}
+	brand := regexp.MustCompile(`\bClaude\b`)
+	for key := range catalogs["zh-Hans"] {
+		for _, lang := range []Language{en, zh} {
+			// The runtime's actual name stays visible in About and installation messages.
+			if text := lang.Text(key); brand.MatchString(strings.ReplaceAll(text, "Claude Science", "")) {
+				t.Errorf("%s: unexpected assistant name in %q", lang.Code(), text)
+			}
+		}
+	}
+	for _, name := range []string{"DeClaude Science", "Claude Science", "Claude Sonnet 5", "claude.ai", "/tmp/Claude/Default.txt"} {
+		if en.Text(name) != name || zh.Text(name) != name {
+			t.Errorf("unexpected name change: %s", name)
+		}
+	}
+}
+
+func TestScopedCaptionConstants(t *testing.T) {
+	const input = `const h9t="Default",profile="Default";function nested(){const h9t="Default";return h9t}
+ const item={id:"Default",value:"Default",name:"Claude",label:profile,checked:profile==="Default"};`
+	for _, test := range []struct{ module, want string }{
+		{"index-hy9frvzd", strings.Replace(input, `h9t="Default"`, `h9t=globalThis.dcsT("Default")`, 1)},
+		{"ProjectSettings", input},
+	} {
+		actual, err := translateScript(test.module, []byte(input))
+		if err != nil || string(actual) != test.want {
+			t.Fatalf("%s: %v %s", test.module, err, actual)
+		}
+	}
+}

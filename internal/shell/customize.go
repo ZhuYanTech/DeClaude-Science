@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const Version = "0.1.3"
+const Version = "0.1.4"
 const Product = "DeClaude Science"
 const Title = Product + " v" + Version
 
@@ -116,7 +116,14 @@ func customize(web map[string][]byte, l Language) error {
 		delete(web, name+".br")
 		delete(web, name+".gz")
 	}
-	for _, name := range []string{"index.html", "manifest.webmanifest", "assets/index-hy9frvzd.js", "assets/ProjectDashboard-o597fyhb.js", "assets/ProjectSettings-kkg1tokm.js", "assets/ControlPanelModal-eydnf6zm.js", "assets/CapabilitiesPage-ihqyxm3v.js", "assets/common-f16kb3qq.js", "assets/ProjectControlPlane-ir46tbih.js", "assets/RightPaneTabContent-j88a22uz.js"} {
+	for _, name := range []string{
+		"index.html", "manifest.webmanifest",
+		"assets/index-hy9frvzd.js", "assets/ProjectDashboard-o597fyhb.js",
+		"assets/ProjectSettings-kkg1tokm.js", "assets/ControlPanelModal-eydnf6zm.js",
+		"assets/CapabilitiesPage-ihqyxm3v.js", "assets/common-f16kb3qq.js",
+		"assets/ProjectControlPlane-ir46tbih.js", "assets/ProjectSection-dmekek8l.js",
+		"assets/RightPaneTabContent-j88a22uz.js",
+	} {
 		s := script{name: name, text: string(web[name])}
 		switch name {
 		case "index.html":
@@ -129,7 +136,15 @@ func customize(web map[string][]byte, l Language) error {
 			s.replace(`"Claude"`, `"DeClaude"`)
 		case "assets/index-hy9frvzd.js":
 			mainScript(&s)
+		case "assets/ProjectSection-dmekek8l.js":
+			s.replace("R=`New to ${m}? These analyses show what Claude can do across the sciences. Open one to see how it works, then try your own.`",
+				`R=dcsT("New to {app}? Explore these examples to see how to analyze data in different fields, then try your own.",{app:m})`)
 		case "assets/ProjectControlPlane-ir46tbih.js":
+			s.replace("Claude's code may reach ${n?", "Code run by the agent may reach ${n?")
+			s.replace("even ones you haven't shared with Claude:", "even ones you haven't shared with the agent:")
+			s.replace("before Claude works. See Customize > Permissions.", "before starting work. See Customize > Permissions.")
+			s.replace("to where Claude's code writes`", "to a location writable by the agent`")
+			s.replace("to where Claude's code writes, or be a submodule's folder", "to a location writable by the agent, or be a submodule's folder")
 			s.labels("Today", "Yesterday", "This week", "Older")
 			s.replace(`key:"active",label:"Active"`, `key:"active",label:dcsT("Active sessions")`)
 		case "assets/RightPaneTabContent-j88a22uz.js":
@@ -142,6 +157,8 @@ func customize(web map[string][]byte, l Language) error {
 				"Servers, clusters or job submission nodes from your SSH host lists",
 				"Scientific models Claude can reach at a local or remote URL",
 				"Serverless GPUs on your own Modal account — connect in about a minute.")
+			s.labels("None were found that lead to where Claude's code writes.")
+			s.replace("before Claude works.`", "before starting work.`")
 			s.replace("sub:Wd,children:Gd", "sub:dcsT(Wd),children:Gd")
 			s.replace("sub:`Where ${J} keeps your projects, files, and history on this machine`", `sub:dcsT("Where {app} keeps your projects, files, and history on this machine",{app:J})`)
 		case "assets/ProjectDashboard-o597fyhb.js":
@@ -162,7 +179,80 @@ func customize(web map[string][]byte, l Language) error {
 	return translateComponents(web)
 }
 
+// The session menu reuses these summaries for both disabled rows and submenus.
+// Localize only the fallback, never a model or specialist's actual display name.
+func sessionCaptions(s *script) {
+	// Unsaved tabs survive a language reload. Only refresh their generated
+	// placeholder, keeping all saved session titles and custom draft names.
+	const draft = "const{pane:T,...N}=C;return{...N,kind:\"session\",id:E,"
+	s.replace(draft, `const{pane:T,...N}=C;
+ if(N.rootFrameId===null && (N.title==="New session" || N.title===`+strconv.Quote(catalogs["zh-Hans"]["New session"])+`)) N.title=dcsT("New session");
+ return{...N,kind:"session",id:E,`)
+	// The command links are parsed by the composer. Only localize the
+	// editable sentence supplied for a new draft.
+	for _, prompt := range []string{"Help me create a new specialist.", "Help me create a new skill."} {
+		const command = "/[Customize](customize) "
+		s.replace(strconv.Quote(command+prompt), strconv.Quote(command)+"+dcsT("+strconv.Quote(prompt)+")")
+	}
+	s.replace(`y=u?"Sending…":g?"Send as side chat":"Send",`, `y=dcsT(u?"Sending…":g?"Send as side chat":"Send"),`)
+	s.replace(`Ve=e.reviewerModel==null?"Default":`, `Ve=e.reviewerModel==null?dcsT("Default"):`)
+	s.replace(`et=Fe==="OPERON"?"Default":`, `et=Fe==="OPERON"?dcsT("Default"):`)
+	s.replace(`if(Te===null)return"Default";const _e=ct.find`, `if(Te===null)return dcsT("Default");const _e=ct.find`)
+	s.replace(`content:"Model the Reviewer uses for background review"`, `content:dcsT("Model the Reviewer uses for background review")`)
+	s.replace(`o.reason:"Can't change after the session has started"`, `o.reason:dcsT("Can't change after the session has started")`)
+	s.replace(`reason:"Can't change after the session has started"`, `reason:dcsT("Can't change after the session has started")`)
+	s.labels("A saved agent configuration — route this session to one", "Run code locally or on an SSH host",
+		"Can't change on this session", "Let this session use the machine's GPU", "Fixed once the session starts",
+		"GPU access is set when the session starts — start a new session to change it")
+}
+
+// These breadcrumbs are returned from a switch, outside presentation props.
+// Keep the branches that return a saved name or label verbatim.
+func breadcrumbCaptions(s *script) {
+	for _, pair := range [][2]string{{"editingId", "specialist"}, {"editingName", "skill"}, {"categoryId", "category"}} {
+		values := `e.` + pair[0] + `?"Edit ` + pair[1] + `":"New ` + pair[1] + `"`
+		s.replace("return "+values, "return dcsT("+values+")")
+	}
+	for _, key := range []string{"Add connector", "Import from GitHub", "Add SSH host", "Connect Modal"} {
+		s.replace(`return"`+key+`";`, `return dcsT("`+key+`");`)
+	}
+}
+
+func workspaceCaptions(s *script) {
+	// Both the collapsed and expanded bookmark badges announce the same counts.
+	const badge = "`${i} new ${i===1?\"bookmark\":\"bookmarks\"} from Claude, ${o} total — open list`:`${o} ${o===1?\"bookmark\":\"bookmarks\"} — open list`"
+	for _, suffix := range []string{`,"data-testid":"bookmarks-dock-badge"`, ",className:"} {
+		s.replace(badge+suffix, `dcsT("{added} new from the assistant, {total} bookmarks in all. Open list",{added:i,total:o}):dcsT("Open bookmarks ({total})",{total:o})`+suffix)
+	}
+	s.replace("jmn=`Hi, let's set Claude up for your science.\n\nClaude works best when it understands what you research and how you research it.`",
+		`jmn=dcsT("Let’s set up your research workspace. What do you study, and which methods do you use?")`)
+	s.replace("can check billing and seats in Claude on the web.", "can check billing and seats on claude.ai.")
+
+	s.labels("Claude is at capacity — retrying", "Claude is temporarily unavailable — retrying",
+		"Claude bookmarks key results and decisions while it works. Click one to jump there.",
+		"A pull of Claude's into a folder you shared may have stopped halfway: run git status there to see which files changed",
+		"A remembered Allow lets Claude and its helpers run later code on this computer without asking.",
+		"A grant lets Claude and its helpers run later code on this computer without asking",
+		"That code was issued for an earlier sign-in attempt. Open Claude on the web again to get a fresh code, then paste the new one.",
+		"Use Claude models with fewer life sciences restrictions.", "You can still use Claude for everyday tasks like writing and coding.",
+		" · transcribed by your Claude account", " · browser transcription (fallback — toggle to retry Claude voice)",
+		"Uploads this skill to your Claude account. Other Claude apps you use can load it from there, and any agent here can load it in future sessions.",
+		"This skill may declare hooks: commands that other Claude apps can run on your computer when they load it. Read the hooks section above before allowing.")
+	s.replace(`e.code?"This code":"Claude"`, `e.code?"This code":"The agent"`)
+	s.replace("headline:`Claude has a question about ${l}`", `headline:dcsT("Question about {name}",{name:l})`)
+	s.replace("e4e=`Claude can ${kO.replaceAll(\" here\",\" there\")}`", `e4e=dcsT("The agent can list and read files in shared folders and use many sign-ins and keys saved there, including those in Git repositories.")`)
+	s.replace("`${oX} Auto mode doesn't check files that Claude saves into your folders.`", `oX+" "+dcsT("Auto mode doesn’t check files the agent saves in your folders.")`)
+	// Keep the two interpolated warnings separate from the static description.
+	s.replace("w1n=`Python, R, shell and PowerShell", `w1n=dcsT("Python, R, shell and PowerShell`)
+	s.replace("Auto mode doesn't check them. ${r4e} ${iX}`", `Auto mode doesn't check them.")+" "+r4e+" "+iX`)
+	s.replace("`Claude pulled ${fe(ne.pulled.commits,", "`The agent pulled ${fe(ne.pulled.commits,")
+	s.replace(" changed both on GitHub and by Claude`", " changed both on GitHub and by the agent`")
+}
+
 func mainScript(s *script) {
+	sessionCaptions(s)
+	breadcrumbCaptions(s)
+	workspaceCaptions(s)
 	s.labels("Edit message", "Not available on example sessions — read-only", "Viewer closed")
 	s.replace(`function Ike(e){`, `function Ike(e){if(document.documentElement.lang==="zh-Hans")return Lke(e);`)
 	s.replace(`function tqe(e,t,n,r,s){`, `function tqe(e,t,n,r,s){n=document.documentElement.lang;`)
@@ -250,6 +340,13 @@ func (s *script) labels(keys ...string) {
 }
 
 func settings(s *script) {
+	s.labels("Turn on to keep using Claude if you hit a limit.")
+	s.replace("`Used when ${R} asks for a sign-in. Stored encrypted on this device and never visible to code Claude runs.`",
+		`dcsT("Used to sign in to {mirror}. Credentials are encrypted on this device and hidden from code run by the agent.",{mirror:R})`)
+	s.replace("`Your mirror (${i.join(\", \")}) is configured over http://, and credentials are never sent over an unencrypted connection — so this sign-in will not be used until the mirror URL is https://. Stored encrypted on this device and never visible to code Claude runs.`",
+		`dcsT("Your mirror ({mirror}) uses HTTP. Credentials are never sent over an unencrypted connection. This sign-in will only be used after you switch the mirror to HTTPS. Credentials are encrypted on this device and hidden from code run by the agent.",{mirror:i.join(", ")})`)
+	s.replace("`${t} Add a domain to let Claude's code fetch data or call APIs from it without asking each time.`",
+		`t+" "+dcsT("Add a domain to let Claude's code fetch data or call APIs from it without asking each time.")`)
 	s.labels("Pinned sessions are visible across projects", "Not set", "Removed", "Shared", "Shared (re-ask pending)", "Declined",
 		"Connected directly", "Not configured — packages come from the public hosts (conda.anaconda.org, pypi.org)")
 	s.replace("heading:`${De} domains`,sub:Mt", `heading:dcsT("{app} domains",{app:De}),sub:dcsT(Mt)`)

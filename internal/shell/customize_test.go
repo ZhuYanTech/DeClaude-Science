@@ -55,6 +55,26 @@ func TestPinnedAssets(t *testing.T) {
 	}
 	t.Logf("%d static UI references in %d modules", total, len(scripts)-3)
 	checkBrand(t, files, scripts["assets/index-hy9frvzd"])
+	main := string(scripts["assets/index-hy9frvzd"])
+	for _, marker := range []string{
+		`e.reviewerModel==null?dcsT("Default"):`,
+		`Fe==="OPERON"?dcsT("Default"):`,
+		`e.badge.message==="Default"`,
+		`"/[Customize](customize) "+dcsT("Help me create a new specialist.")`,
+		`"/[Customize](customize) "+dcsT("Help me create a new skill.")`,
+		`children:globalThis.dcsT("Default")`,
+		`N.rootFrameId===null && (N.title==="New session"`,
+	} {
+		if !strings.Contains(main, marker) {
+			t.Errorf("session menu or default changed: %s", marker)
+		}
+	}
+	capabilities := string(scripts["assets/CapabilitiesPage-ihqyxm3v"])
+	if strings.Count(capabilities, `label:globalThis.dcsT("Chat with Claude"),icon:"Chat"`)+
+		strings.Count(capabilities, `label:globalThis.dcsT("Chat with Claude"),description:`) != 2 ||
+		!strings.Contains(capabilities, `children:globalThis.dcsT("Off = saved and searchable, but never auto-injected into Claude's context")`) {
+		t.Fatal("missing specialist, skill or memory caption")
+	}
 	settings := string(scripts["assets/ControlPanelModal-eydnf6zm"])
 	last := -1
 	for _, marker := range []string{`title:globalThis.dcsT("Notifications")`, "e.jsx(DCSLanguage,{})", `title:globalThis.dcsT("Appearance")`, "e.jsx(Ci,{})", `title:globalThis.dcsT("Licensing")`, "e.jsx(Ei,{})"} {

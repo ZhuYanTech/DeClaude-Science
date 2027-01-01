@@ -2,13 +2,13 @@
 
 DeClaude Science 是面向科研工作者的 macOS 工作台，可管理项目、查阅文件和接入自定义模型。基于 Claude Science 0.1.76（构建 806773b6），运行时在[专属工作区](internal/workspace/workspace.go)生成[适配副本](internal/shell/runtime.go)，保留官方应用原件。项目方向见[背景](docs/background.md)。
 
-[本版说明 v0.1.3](docs/versions/v0.1.3.md) · [下载正式版](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [版本记录](docs/versions.md)
+[本版说明 v0.1.4](docs/versions/v0.1.4.md) · [下载正式版](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [版本记录](docs/versions.md)
 
 ## 安装和更新
 
 支持 [Apple Silicon Mac](npm/package.json)，需要 [macOS 13 或更高版本](scripts/Info.plist)。应用采用[本地签名](Makefile)，未做 Apple 公证。
 
-**推荐使用 DMG。** 打开 [GitHub Releases](https://github.com/ZhuYanTech/DeClaude-Science/releases) 中的 DMG，将 DeClaude Science 拖到 Applications，再从应用程序目录启动。也可将 ZIP 解压到可写的应用程序目录。参见[磁盘映像脚本](scripts/dmg.py)。
+**推荐使用 DMG。** 打开 [v0.1.4 的 DMG](https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.4/DeClaude-Science-0.1.4-darwin-arm64.dmg)，将 DeClaude Science 拖到 Applications，再从应用程序目录启动。也可将 ZIP 解压到可写的应用程序目录。参见[磁盘映像脚本](scripts/dmg.py)。
 
 **首次启动。** 通过 DMG 或 ZIP 安装时，无需预装 Claude Science 或 Node.js。应用先检查本机官方内核，再检查已校验的专属缓存。两者都不可用时，[启动程序](internal/shell/source.go)会从 npm 下载约 198 MiB 的运行组件，在[启动卡片](internal/shell/startup.html)里显示进度。下载失败可恢复网络后重新打开应用。
 
@@ -19,7 +19,7 @@ npm install -g @zhuyan-tech/declaude-science
 declaude-science
 ```
 
-**应用内更新。** 从 v0.1.1 起，在 Settings → General → About（设置 → 通用 → 关于）点击 **Check for updates（检查更新）**。如有新版，保存工作后点击 **Update and restart（更新并重启）**。开启 **Automatic updates（自动更新）** 会在启动时检查并安装新版，默认关闭。v0.1.0 用户需要先退出旧版并手动升级一次。参见[设置页](internal/shell/panel.js)和[更新服务](internal/update/service.go)。
+**应用内更新。** 从 v0.1.1 起，在 Settings → General → About（设置 → 通用 → 关于）点击 **Check for updates（检查更新）**。如有新版，保存工作后点击 **Update and restart（更新并重启）**。开启 **Automatic updates（自动更新）** 会在启动时检查并安装新版，默认关闭。从 v0.1.3 升级可直接使用此入口。v0.1.0 用户需要先退出旧版并手动升级一次。参见[设置页](internal/shell/panel.js)和[更新服务](internal/update/service.go)。
 
 应用内更新[只替换当前应用](internal/update/bundle.go)。应用版本以 About 为准，`declaude-science --version` 显示 npm 包内的版本。
 
@@ -27,7 +27,11 @@ declaude-science
 
 首次安装或从旧版升级后，默认按 macOS 首选语言顺序选择中文或英文。中文统一显示简体中文，没有匹配项时显示英文。打开 **Settings → General → Language**（设置 → 通用 → 语言），选择 **Follow system**（跟随系统）、**English** 或 **简体中文**。先保存工作，再点击 **Apply and reload**（应用并重新加载）。
 
-[语言偏好](internal/shell/language.go)保存在 `~/Library/Application Support/DeClaude Science/workspace/home/declaude-language.json`，重开后保留。跟随系统时，更改 macOS 语言后请重开应用。切换界面语言不会翻译项目内容或模型回复。查看[中英文界面和适用范围](docs/versions/v0.1.3.md#验收证据)。
+[语言偏好](internal/shell/language.go)保存在 `~/Library/Application Support/DeClaude Science/workspace/home/declaude-language.json`，重开后保留。跟随系统时，更改 macOS 语言后请重开应用。切换界面语言不会翻译项目内容或模型回复。查看[中英文界面](docs/versions/v0.1.4.md#验收证据)和[语言匹配规则](docs/versions/v0.1.3.md#已知限制)。
+
+## 通过会话创建技能或专家智能体
+
+在项目中打开“设置 → 功能”，进入“技能”或“专家智能体”。点击“添加技能”或“添加专家智能体”，选择 **通过会话创建**（Create in a session）。输入框会预填 `/Customize` 和创建请求。补充你希望完成的任务和要求，核对内容后再发送。参见[两个入口和草稿截图](docs/versions/v0.1.4.md#中英文界面)。
 
 ## 数据和模型
 
