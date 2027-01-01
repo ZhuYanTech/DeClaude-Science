@@ -1,6 +1,6 @@
 {
   "name": "@zhuyan-tech/declaude-science",
-  "version": "0.1.4",
+  "version": "0.1.3",
   "description": "DeClaude Science for Apple Silicon Macs",
   "repository": { "type": "git", "url": "git+https://github.com/ZhuYanTech/DeClaude-Science.git" },
   "bin": { "declaude-science": "bin/declaude-science.cjs" },
