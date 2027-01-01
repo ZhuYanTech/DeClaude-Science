@@ -79,6 +79,7 @@ function Ci() {
         e.jsx(W, {
           label: 'DeClaude Science v__VERSION__',
           description: e.jsxs('div', {children: [
+            e.jsx('div', {children: 'A workbench for researchers, powered by Claude Science 0.1.76. Open a local workspace without signing in, connect custom models, switch to Chinese, and extend your workflow with scientific viewers and other tools.'}),
             e.jsx('div', {children: 'Claude Science 0.1.76 · 806773b6 · Local workspace'}),
             e.jsx('a', {href: 'https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v' + version,
               rel: 'noopener noreferrer', target: '_blank', style: {textDecoration: 'underline'},

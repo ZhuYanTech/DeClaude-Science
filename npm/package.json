@@ -1,7 +1,7 @@
 {
   "name": "@zhuyan-tech/declaude-science",
-  "version": "0.1.4",
-  "description": "面向 Apple Silicon Mac 的科研工作台，基于 Claude Science，支持独立工作区、自定义模型和中英文界面。",
+  "version": "0.1.5",
+  "description": "面向科研工作者的科研工作台：以 Claude Science 0.1.76 为科研内核，实现免登录、自定义模型、中文支持、科研查看器、拓展其他能力等自建科研生态。",
   "keywords": ["macos", "apple-silicon", "research", "literature-review", "claude-science", "custom-models"],
   "homepage": "https://github.com/ZhuYanTech/DeClaude-Science#readme",
   "bugs": { "url": "https://github.com/ZhuYanTech/DeClaude-Science/issues" },

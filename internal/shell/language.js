@@ -7,6 +7,22 @@ globalThis.dcsT = (key, params) => {
   return params ? text.replace(/\{(\w+)\}/g, (match, name) => params[name] ?? match) : text;
 };
 
+// Use template source as the key. Values may contain filenames, braces,
+// model names or user text. Substitute them once, without translating them.
+globalThis.dcsTemplate = (parts, ...values) => {
+  const key = parts.raw.reduce((text, part, i) => text + '{' + (i - 1) + '}' + part);
+  return dcsT(key, values.map(String));
+};
+
+globalThis.dcsCount = (number, unit) => {
+  const n = number.toLocaleString();
+  const key = '{n} ' + unit;
+  if (document.documentElement.lang === 'zh-Hans' && Object.hasOwn(catalogs['zh-Hans'], key)) {
+    return dcsT(key, {n});
+  }
+  return n + ' ' + unit + (number === 1 ? '' : 's');
+};
+
 globalThis.dcsSettings = async function dcsSettings(command, section = 'models') {
   const token = document.cookie.match(/(?:^|;\s*)operon_csrf=([^;]*)/);
   if (!token) throw Error(dcsT('Reopen this workspace to restore your session.'));

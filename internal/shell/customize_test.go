@@ -35,28 +35,41 @@ func TestPinnedAssets(t *testing.T) {
 		t.Fatal(err)
 	}
 	scripts := map[string][]byte{"adapter": desktopScript(Language{}), "entry": raw[entryStart:entryEnd]}
-	total := 0
+	total, templates := 0, 0
 	for name, data := range files {
 		if !strings.HasSuffix(name, ".js") {
 			continue
 		}
 		count := bytes.Count(data, []byte("globalThis.dcsT("))
-		if count == 0 && name != "assets/dcs-language.js" {
+		dynamic := bytes.Count(data, []byte("globalThis.dcsTemplate`"))
+		if count == 0 && dynamic == 0 && !bytes.Contains(data, []byte("dcsT(")) && name != "assets/dcs-language.js" {
 			continue
 		}
 		if files[name+".br"] != nil || files[name+".gz"] != nil {
 			t.Fatal("stale compressed file", name)
 		}
 		total += count
+		templates += dynamic
 		scripts[strings.TrimSuffix(name, ".js")] = data
 	}
-	if len(scripts) < 50 || total < 3000 || !bytes.Contains(files["index.html"], []byte(Title)) || !bytes.Contains(files["index.html"], []byte("assets/dcs-language.js")) {
+	if len(scripts) < 50 || total < 3000 || templates < 100 || !bytes.Contains(files["index.html"], []byte(Title)) || !bytes.Contains(files["index.html"], []byte("assets/dcs-language.js")) {
 		t.Fatal("missing localized modules, title or bootstrap", len(scripts), total)
 	}
-	t.Logf("%d static UI references in %d modules", total, len(scripts)-3)
+	t.Logf("%d static UI references, %d templates in %d modules", total, templates, len(scripts)-3)
 	checkBrand(t, files, scripts["assets/index-hy9frvzd"])
 	main := string(scripts["assets/index-hy9frvzd"])
 	for _, marker := range []string{
+		`rge=globalThis.dcsT("Session tools moved up here")`,
+		`Ngn=globalThis.dcsT("Plan, subagents, compute, notebook, and bookmarks`,
+		`Rpe=globalThis.dcsT("Open the live kernel notebook`,
+		`J7t=globalThis.dcsT("Download artifacts")`,
+		`content:globalThis.dcsT("Session menu")`,
+		`"aria-label":globalThis.dcsT("Session menu")`,
+		`fme=(e,t)=>globalThis.dcsCount(e,t)`,
+		`cf=(e,t)=>globalThis.dcsCount(e,t)`,
+		`verb:globalThis.dcsT("for this conversation")`,
+		`cancelLabel:s=globalThis.dcsT("Cancel")`,
+		`dcsT("Waiting for your approval")`,
 		`e.reviewerModel==null?dcsT("Default"):`,
 		`Fe==="OPERON"?dcsT("Default"):`,
 		`e.badge.message==="Default"`,

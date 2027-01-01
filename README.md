@@ -1,12 +1,32 @@
 # DeClaude Science
 
-DeClaude Science 是基于 Claude Science 的非官方科研工作台，让你在独立的中英文工作区里管理项目，用自选模型对读论文、核对原文。
+面向科研工作者的科研工作台：以 Claude Science 0.1.76 为科研内核，实现免登录、自定义模型、中文支持、科研查看器、拓展其他能力等自建科研生态。
 
-**[下载 v0.1.4 DMG](https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.4/DeClaude-Science-0.1.4-darwin-arm64.dmg)**　[Apple Silicon Mac](npm/package.json) · [macOS 13 及以上](scripts/Info.plist) · [ZIP 和 SHA-256](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.4) · [本版说明 v0.1.4](docs/versions/v0.1.4.md)
+**[下载 v0.1.5 DMG](https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.5/DeClaude-Science-0.1.5-darwin-arm64.dmg)**　[Apple Silicon Mac](npm/package.json) · [macOS 13 及以上](scripts/Info.plist) · [ZIP 和 SHA-256](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5) · [本版说明 v0.1.5](docs/versions/v0.1.5.md)
 
-![DeClaude Science 项目首页，左侧为论文对读项目，右侧为最近会话](docs/versions/v0.1.4/projects.png)
+## 在会话里分析，在查看器里核对
 
-**[跟着两篇公开论文做一次对读](docs/example.md)**　从配置模型到上传 PDF，亲自核对 ResNet 与 DenseNet 的测试错误率，再回到原表判断两行数据能说明什么。
+新建项目后，从输入框的“＋ → 附加文件”导入数据。点击文件名，在会话旁打开原表，边看分析边查数据。下图用 **11 个模拟测光点** 演示了这一过程。左侧光变曲线的最低点对应右表 21:15 那一行，相对亮度为 0.967。
+
+![会话中的光变曲线、生成的图表与摘要，右侧为原始观测表](docs/versions/v0.1.5/session-zh.png)
+
+- **管理科研项目**　按项目整理会话、文件和成果。用 `@` 引用成果，用 `#` 引用会话，按 ⌘K 搜索。右上角可打开实时笔记本、导出会话或下载成果。[查看会话工具](docs/versions/v0.1.5/coachmark-zh.png)
+- **查看科研文件**　可在工作区中打开表格、图片、PDF 和笔记本，也提供分子结构、基因组和多序列比对等[专用查看器](internal/shell/translate.go)。能否预览取决于格式、文件大小和内核支持。
+- **切换中英文**　在 Settings → General → Language 选择跟随系统、简体中文或 English，保存工作后应用并重新加载。界面切换保留项目名称、原始数据和模型回答。[中英文实测](docs/versions/v0.1.5.md#验收证据)
+
+## 选择模型
+
+打开“设置 → 功能 → 模型”。可选用本机检测到的 Magpie、ChatGPT，或点“添加模型 → 自定义接口”，按服务商提供的协议、基础地址和模型 ID 配置。保存后设为首选，也能在会话输入框中切换。
+
+![深色模式下的模型来源、自定义接口、默认模型和审阅设置](docs/versions/v0.1.5/models-zh.png)
+
+进入本地工作区无需登录。调用模型仍需对应服务可用，可能需要账号或密钥。自定义密钥只保存在进程内存，退出后需重新输入。发送附件前请确认[哪些数据会提供给模型](SECURITY.md)。
+
+## 扩展科研工作流
+
+在“设置 → 功能 → 技能”管理常用技能。点“添加技能”，可通过会话描述需求、从头编写、上传技能包或从 GitHub 导入。还可以在“专家智能体”中为特定任务配置技能和连接器，在“计算”和“权限”中管理运行环境和授权。
+
+![中文技能管理界面，展示通过会话创建、从头编写、上传和导入四个入口](docs/versions/v0.1.5/skills-zh.png)
 
 ## 安装和更新
 
@@ -16,12 +36,7 @@ DeClaude Science 是基于 Claude Science 的非官方科研工作台，让你�
 
 [首次下载中断或模型不可用](docs/install.md#遇到问题) · [旧工作区定位、备份恢复与卸载](docs/install.md#定位与备份) · [实测系统与模型](docs/install.md#实测范围)
 
-## 开始使用
-
-- **模型**　在“设置 → 功能 → 模型”添加[自定义接口](docs/example.md#2-连接模型)，或选择检测到的 Magpie、ChatGPT 来源。自定义密钥仅保存在进程内存，退出后需重填。
-- **项目**　点“新建项目”，在会话里用“＋ → 附加文件”导入论文。模型和工具可能收到附件内容，发送前请看[隐私与安全](SECURITY.md)。新项目默认存放在 `~/.declaude-science`，[已有旧库](internal/workspace/workspace.go)沿用原目录。
-- **语言与用途**　界面[默认跟随系统](internal/shell/language.go)。在 Settings → General → Language 选择简体中文或 English，保存后应用并重新加载。在“通用 → 许可用途”按实际情况选择。
-- **技能与专家智能体**　在项目内打开“设置 → 功能”，进入相应页面，点添加后选“通过会话创建”，检查预填请求再发送。[查看操作示例](docs/versions/v0.1.3.md#中英文界面)。
+新项目默认保存在 `~/.declaude-science`。已有旧库时[沿用原目录](internal/workspace/workspace.go)。请在“设置 → 通用 → 许可用途”按实际情况选择。
 
 ## 许可与参与
 
@@ -29,4 +44,4 @@ DeClaude Science 是基于 Claude Science 的非官方科研工作台，让你�
 
 [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [路线图与三个入门任务](docs/roadmap.md) · [问题反馈](https://github.com/ZhuYanTech/DeClaude-Science/issues/new/choose) · [私密报告漏洞](https://github.com/ZhuYanTech/DeClaude-Science/security/advisories/new)
 
-[开发、构建与发布](docs/development.md#构建与发布) · [版本记录](docs/versions.md) · [最新发布](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [npm 0.1.4](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.4) · [分享预览图](docs/versions/v0.1.4/social.png)
+[开发、构建与发布](docs/development.md#构建与发布) · [版本记录](docs/versions.md) · [最新发布](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [npm 0.1.5](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.5)

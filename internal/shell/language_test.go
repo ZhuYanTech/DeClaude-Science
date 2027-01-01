@@ -204,3 +204,61 @@ func TestScopedCaptionConstants(t *testing.T) {
 		}
 	}
 }
+
+func TestSessionPresentation(t *testing.T) {
+	const program = "const a={jsx:(type,props)=>props}, Yr=0, Other=0, rge=\"Session tools moved up here\", raw={content:'Session menu',text:filename};" +
+		"const menu=a.jsx(Yr,{content:'Session menu','aria-label':'Session menu'}),data=a.jsx(Other,{content:'Session menu'});" +
+		"const label={title:`Preview ${filename}`,children:`Row ${++reads}, column ${model}`,id:`Preview ${filename}`,description:`Unknown ${model}`};" +
+		"const dialog=({cancelLabel:s='Cancel',id='Cancel'})=>[s,id];"
+	src, err := translateScript("index-hy9frvzd", []byte(program))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, _ := json.Marshal(catalogs)
+	before, _, _ := strings.Cut(bootstrap, "globalThis.dcsSettings")
+	cmd := exec.Command("node", "--input-type=module")
+	cmd.Stdin = strings.NewReader(`import assert from 'node:assert/strict';
+const document={documentElement:{}},filename="Save {0}.csv",model="Default";
+` + strings.NewReplacer("__LANGUAGE__", "{}", "__CATALOGS__", string(tables)).Replace(before) + `
+for(const zh of [true,false]){
+ document.documentElement.lang=zh?"zh-Hans":"en";
+ let reads=0;
+` + string(src) + `
+ assert.equal(rge,zh?"会话工具已移到右上角":"Session tools moved up here");
+ assert.equal(menu.content,zh?"会话菜单":"Session menu");
+ assert.equal(menu['aria-label'],menu.content);
+ assert.equal(data.content,"Session menu");
+ assert.deepEqual(raw,{content:"Session menu",text:filename});
+ assert.equal(label.title,zh?"预览 Save {0}.csv":"Preview Save {0}.csv");
+ assert.equal(label.children,zh?"第 1 行，第 Default 列":"Row 1, column Default");
+ assert.equal(reads,1);
+ assert.equal(label.id,"Preview Save {0}.csv");
+ assert.equal(label.description,"Unknown Default");
+ assert.deepEqual(dialog({}),[zh?"取消":"Cancel","Cancel"]);
+ assert.deepEqual(dialog({cancelLabel:"Save"}),["Save","Cancel"]);
+ assert.equal(dcsCount(1,"row"),zh?"1 行":"1 row");
+ assert.equal(dcsCount(13,"column"),zh?"13 列":"13 columns");
+ assert.equal(dcsCount(0,"step"),zh?"0 步":"0 steps");
+ assert.equal(dcsT("ran {n} commands",{n:4}),zh?"运行了 4 条命令":"ran 4 commands");
+}`)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%s\n%v: %s", src, err, out[max(0, len(out)-800):])
+	}
+}
+
+func TestAboutDescription(t *testing.T) {
+	raw, err := os.ReadFile("../../npm/package.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pkg struct{ Description string }
+	if err := json.Unmarshal(raw, &pkg); err != nil {
+		t.Fatal(err)
+	}
+	for key, translation := range catalogs["zh-Hans"] {
+		if translation == pkg.Description && strings.Contains(panel, key) && strings.Contains(key, "Claude Science 0.1.76") {
+			return
+		}
+	}
+	t.Fatal("About must use the same Chinese description as the npm package")
+}

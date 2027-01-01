@@ -1,6 +1,6 @@
 # 安装、升级和故障排查
 
-[安装入口](../README.md#安装和更新) · [正式版和校验值](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.4) · [隐私与安全](../SECURITY.md)
+[安装入口](../README.md#安装和更新) · [正式版和校验值](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5) · [隐私与安全](../SECURITY.md)
 
 ## 安装前
 
@@ -9,20 +9,20 @@
 1. 从上方正式版下载 DMG。在终端运行下列命令，逐字符比对发布说明中同名文件的 SHA-256。若不同，停止安装，确认文件名和下载来源，重新下载。相同只表示与发布页的文件一致。
 2. 打开 DMG，拖至 Applications，推出映像，在“应用程序”打开 DeClaude Science。仅有 ZIP 时将解压出的应用放入可写的应用程序目录。不要直接在挂载的 DMG 里长期使用。
 3. 若仅提示开发者无法验证或未公证，在确认可信后到“系统设置 → 隐私与安全性”选择“仍要打开”，再次确认。出现恶意软件、已损坏或组织策略阻止的提示时请停止，检查来源并联系管理员。不要全局关闭系统保护。参见 [Apple 指引](https://support.apple.com/zh-cn/102445)。
-4. 首次启动会先检查本机固定内核，再查专属缓存。两者均不可用时从 npm 下载约 198 MiB。等启动卡片切到[项目页](versions/v0.1.4/projects.png)，再按[论文演示](example.md)配置模型。
+4. 首次启动会先检查本机固定内核，再查专属缓存。两者均不可用时从 npm 下载约 198 MiB。等启动卡片切到项目首页，再按[模型设置](../README.md#选择模型)配置模型。
 
 ```sh
-shasum -a 256 "$HOME/Downloads/DeClaude-Science-0.1.4-darwin-arm64.dmg"
+shasum -a 256 "$HOME/Downloads/DeClaude-Science-0.1.5-darwin-arm64.dmg"
 ```
 
 ## 更新与版本差异
 
 - **应用内**　从 v0.1.1 起，在“设置 → 通用 → 关于”检查更新。先保存工作、结束任务，再选择“更新并重启”。自动更新默认关闭，打开后会在启动时检查并尝试安装。参见[更新服务](../internal/update/service.go)。
-- **手动**　v0.1.0、不能写入安装位置或无法访问 npm 时，先备份并完全退出。用本版 DMG 或 ZIP 替换自己平时启动的副本。v0.1.3 初版和构建 4 均可升至 0.1.4。重开后核对“关于”、项目和附件。
+- **手动**　v0.1.0、不能写入安装位置或无法访问 npm 时，先备份并完全退出。用本版 DMG 或 ZIP 替换自己平时启动的副本。从 0.1.4 或更早版本升级时，请确认打开的副本显示 0.1.5。重开后核对“关于”、项目和附件。
 - **npm**　要求 Node.js 20 或更高。首次安装和升级均可用下面三行。`--install` 只安装到用户目录，直接运行 `declaude-science` 还会打开应用。见[启动器](../npm/bin/declaude-science.cjs)。
 
 ```sh
-npm install -g @zhuyan-tech/declaude-science@0.1.4
+npm install -g @zhuyan-tech/declaude-science@0.1.5
 declaude-science --version
 declaude-science --install
 ```
@@ -57,7 +57,7 @@ declaude-science --install
 
 | 组合 | 本版证据与边界 |
 | --- | --- |
-| macOS 27.3.1（26C91）· Apple M5 Pro · arm64 · Claude Science 0.1.76（806773b6） | [本版验收](versions/v0.1.4.md#验收证据)覆盖已安装内核、npm 下载、离线缓存、中文界面和隔离工作区恢复。 |
-| 自定义 OpenAI Chat Completions → Magpie 0.1.8177 → gpt-6.2-astra | [两份 PDF 的实测对话](example.md)。本机网关能转发到远程服务。 |
-| 内置 Magpie 和 ChatGPT 来源 | 本机读取了两个目录。本版论文示例只走自定义接口。其他协议以[测试服务](../internal/models/service_test.go)覆盖为准。 |
+| macOS 27.3.1（26C91）· Apple M5 Pro · arm64 · Claude Science 0.1.76（806773b6） | [本版验收](versions/v0.1.5.md#验收证据)覆盖真实内核和中英文切换。[0.1.4 验收](versions/v0.1.4.md#验收证据)另覆盖 npm 内核下载、离线缓存和同机恢复。 |
+| 自定义 OpenAI Chat Completions → Magpie 0.1.8196 | [模型配置](versions/v0.1.5/models-zh.png)与[模拟测光分析](versions/v0.1.5/session-zh.png)。本机网关仍可转发到远程服务。 |
+| 内置 Magpie 和 ChatGPT 来源 | 本机读取了两个目录。本版测光会话使用自定义接口。其他协议以[测试服务](../internal/models/service_test.go)覆盖为准。 |
 | 其他芯片型号或 macOS 版本（含 13）、其他真实服务商、跨机器恢复 | 待验证。依次复测安装、新项目、同一示例与恢复，记录具体组合。Intel Mac、Windows、Linux 和任意其他内核不在当前安装包支持范围。 |

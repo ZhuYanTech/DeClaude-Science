@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-const Version = "0.1.4"
+const Version = "0.1.5"
 const Product = "DeClaude Science"
 const Title = Product + " v" + Version
 
@@ -122,7 +122,8 @@ func customize(web map[string][]byte, l Language) error {
 		"assets/ProjectSettings-kkg1tokm.js", "assets/ControlPanelModal-eydnf6zm.js",
 		"assets/CapabilitiesPage-ihqyxm3v.js", "assets/common-f16kb3qq.js",
 		"assets/ProjectControlPlane-ir46tbih.js", "assets/ProjectSection-dmekek8l.js",
-		"assets/RightPaneTabContent-j88a22uz.js",
+		"assets/RightPaneTabContent-j88a22uz.js", "assets/ArtifactTile-ie8jidy5.js",
+		"assets/KernelNotebookPane-hbrza54t.js", "assets/useSessionActions-ejl2q151.js",
 	} {
 		s := script{name: name, text: string(web[name])}
 		switch name {
@@ -139,7 +140,25 @@ func customize(web map[string][]byte, l Language) error {
 		case "assets/ProjectSection-dmekek8l.js":
 			s.replace("R=`New to ${m}? These analyses show what Claude can do across the sciences. Open one to see how it works, then try your own.`",
 				`R=dcsT("New to {app}? Explore these examples to see how to analyze data in different fields, then try your own.",{app:m})`)
+		case "assets/KernelNotebookPane-hbrza54t.js":
+			s.labels("Main agent")
+		case "assets/ArtifactTile-ie8jidy5.js":
+			s.repeatedLabel("Download failed — please try again.", 4)
+			s.labels("Open as tab", "Failed to rename artifact", "Failed to save")
+		case "assets/useSessionActions-ejl2q151.js":
+			s.repeatedLabel("Another edit is still being applied — wait a moment and try again.", 2)
+			s.repeatedLabel("Download failed — please try again.", 2)
+			s.labels(
+				"Couldn't resume this session.", "Couldn't submit the edit — the session couldn't be resolved. Reload the page and try again.",
+				"Couldn't submit the new answer — the session couldn't be resolved. Reload the page and try again.",
+				"Failed to change the answer — please try again.", "Failed to fork the conversation — please try again.",
+				"The session is still busy — let it finish or stop it, then submit your edit again.", "This session is already resuming.")
 		case "assets/ProjectControlPlane-ir46tbih.js":
+			s.replace(`return nt(t)?"needs your input":t.status==="processing"?"working":""`, `return nt(t)?dcsT("needs your input"):t.status==="processing"?dcsT("working"):""`)
+			s.labels("Search artifacts…", "Search sessions…", "Search this project…", "Artifacts scope", "Sessions scope", "Scope cleared", "Searching everywhere",
+				"Untitled session", "Couldn't unarchive project", "Ran without asking you", "You allowed it", "You denied it",
+				"Allowed by a saved permission", "No answer, so it didn't run", "Cancelled before it ran")
+
 			s.replace("Claude's code may reach ${n?", "Code run by the agent may reach ${n?")
 			s.replace("even ones you haven't shared with Claude:", "even ones you haven't shared with the agent:")
 			s.replace("before Claude works. See Customize > Permissions.", "before starting work. See Customize > Permissions.")
@@ -148,11 +167,22 @@ func customize(web map[string][]byte, l Language) error {
 			s.labels("Today", "Yesterday", "This week", "Older")
 			s.replace(`key:"active",label:"Active"`, `key:"active",label:dcsT("Active sessions")`)
 		case "assets/RightPaneTabContent-j88a22uz.js":
-			s.labels("Newest first", "Recently viewed", "Name A–Z")
+			s.labels("Newest first", "Recently viewed", "Name A–Z", "Source not available.", "Deleted session",
+				"Couldn't update artifact priority — please try again.", "Your daemon doesn't support directory listing yet — update it to browse files.")
+			for _, key := range []string{"Pinned", "Your uploads", "Unfiled"} {
+				s.replace("return"+strconv.Quote(key), "return dcsT("+strconv.Quote(key)+")")
+			}
 			s.replace("`Sort artifacts: ${qe(s)}`", `dcsT("Sort artifacts: {order}",{order:qe(s)})`)
 		case "assets/common-f16kb3qq.js":
 			s.replace("label:`${r} (${a})`", "label:`${dcsT(r)} (${a})`")
 		case "assets/CapabilitiesPage-ihqyxm3v.js":
+			s.replace("`${g?\"Detach from\":\"Attach to\"} ${D}`", `dcsT(g?"Detach from {0}":"Attach to {0}",[D])`)
+			s.replace("`${D?\"Disable\":\"Enable\"} ${r.displayName??r.name}`", `dcsT(D?"Disable {0}":"Enable {0}",[r.displayName??r.name])`)
+			s.replace("`${s?\"Disable\":\"Enable\"} ${o}`", `dcsT(s?"Disable {0}":"Enable {0}",[o])`)
+			s.countCaption("`Attached to ${s} agent${s===1?\"\":\"s\"}`", "Attached to {n} agents", "s")
+			s.countCaption("`Remove ${u} skill${u===1?\"\":\"s\"}`", "Remove {n} skills", "u")
+			s.countCaption("`Import ${a.size} skill${a.size===1?\"\":\"s\"}`", "Import {n} skills", "a.size")
+			s.countCaption("`Update ${a.size} skill${a.size===1?\"\":\"s\"}`", "Update {n} skills", "a.size")
 			s.labels("Shared /tmp", "SSH hosts", "Cloud providers", "Model endpoints",
 				"Servers, clusters or job submission nodes from your SSH host lists",
 				"Scientific models Claude can reach at a local or remote URL",
@@ -163,6 +193,8 @@ func customize(web map[string][]byte, l Language) error {
 			s.replace("sub:`Where ${J} keeps your projects, files, and history on this machine`", `sub:dcsT("Where {app} keeps your projects, files, and history on this machine",{app:J})`)
 		case "assets/ProjectDashboard-o597fyhb.js":
 			s.replace("`Open project ${_}`", `dcsT("Open project {name}",{name:_})`)
+			s.labels("Failed to delete project", "Couldn't unarchive project", "New project is unavailable right now", "No matches")
+			s.countCaption("`Archived, ${y.length} ${y.length===1?\"project\":\"projects\"}`", "{n} archived projects", "y.length")
 			dashboardSettings(&s)
 		case "assets/ProjectSettings-kkg1tokm.js":
 			s.replace("if(!a)return v;const m=()=>_e();", "if(a?.api_mode||!a)return v;const m=()=>_e();")
@@ -249,8 +281,45 @@ func workspaceCaptions(s *script) {
 	s.replace(" changed both on GitHub and by Claude`", " changed both on GitHub and by the agent`")
 }
 
+// These formatters build captions outside JSX. Keep the original number
+// formatting and plural rules for English. Never translate a tool's output.
+func activityCaptions(s *script) {
+	for _, name := range []string{"cf", "fme"} {
+		s.replace(name+"=(e,t)=>`${e.toLocaleString()} ${t}${e===1?\"\":\"s\"}`",
+			name+`=(e,t)=>globalThis.dcsCount(e,t)`)
+	}
+	s.replace(`return l===1?c:u.replace("{n}",String(l))`, `return dcsT(l===1?c:u,{n:l})`)
+	s.replace("s>0&&r.push(`+${s} more`);const o=r.join(\", \")", `s>0&&r.push(dcsT("+{n} more",{n:s}));const o=r.join(document.documentElement.lang==="zh-Hans"?"，":", ")`)
+	s.replace("n.push(`${t.length} failed`)", `n.push(dcsT("{n} failed",{n:t.length}))`)
+	s.replace(`children:[e.length," step",e.length===1?"":"s"]`, `children:cf(e.length,"step")`)
+	s.replace("sub:`Agent can ${kO}`", `sub:dcsT("Agent can list and read files in this folder and use many sign-ins and keys saved here, including those in Git repositories.")`)
+	s.countCaption("`${t.childCount} ${t.childCount===1?\"subagent\":\"subagents\"}`", "{n} subagents", "t.childCount")
+	s.replace(`M=e==="executing"?"Executing code":`, `M=e==="executing"?dcsT("Executing code"):`)
+	s.replace("t.length?`Waiting on ${t.join(\" and \")}`:\"Waiting\"", `dcsT(t.length?"Waiting on "+t.join(" and "):"Waiting")`)
+	s.replace("`Ready to continue on ${n.pickedModelLabel}.`", `dcsT("Ready to continue on {model}.",{model:n.pickedModelLabel})`)
+	s.replace("return`${t.verb} ${n} ${t.noun}?`", `if(document.documentElement.lang==="zh-Hans")return t.verb+t.noun+"吗？";return`+"`${t.verb} ${n} ${t.noun}?`")
+	s.replace("`Open session: ${P}${O?\" — needs your input\":E?\" — working\":R?\" — failed\":\"\"}`",
+		`dcsT("Open session: {title}{status}",{title:P,status:O?dcsT(" — needs your input"):E?dcsT(" — working"):R?dcsT(" — failed"):""})`)
+	for _, key := range []string{"Finished", "Stopped with an error", "Needs your input", "Needs your approval", "Has a plan ready for review"} {
+		s.replace("return"+strconv.Quote(key), "return dcsT("+strconv.Quote(key)+")")
+	}
+	s.replace(`awaiting_plan:"Has a plan ready for review",awaiting_approval:"Needs your approval"`, `awaiting_plan:dcsT("Has a plan ready for review"),awaiting_approval:dcsT("Needs your approval")`)
+	s.replace(`confirm:"Set default"`, `confirm:dcsT("Set default")`)
+	s.replace(`confirm:"Set for this session"`, `confirm:dcsT("Set for this session")`)
+	s.replace(`completed:"Finished",failed:"Stopped with an error",awaiting_input:"Needs your input"`, `completed:dcsT("Finished"),failed:dcsT("Stopped with an error"),awaiting_input:dcsT("Needs your input")`)
+	s.labels("Waiting for your approval", "Reviewing", "Running a tool", "Writing a tool call",
+		"Connection issue — retrying", "Response truncated — continuing", "Response truncated — ending turn", "Resuming thinking", "Ending turn", "Usage limit reached — pausing", "Retrying",
+		"This session was stopped.", "This session was interrupted by a restart.", "Ready to continue.", "This session was interrupted.",
+		"Not yet reviewed", "Review in progress", "Review inconclusive", "Review found issues", "Review passed",
+		"Assistant needs your input", "Response complete", "Session failed",
+		"Run Python code?", "Run R code?", "Run a shell command?", "Run a PowerShell command?",
+		"Python cells", "R cells", "Shell commands", "PowerShell commands", "Set up a conda environment?",
+		"Install packages?", "Uninstall packages?", "Install or update packages?", "Run pip from this environment to list its packages?")
+}
+
 func mainScript(s *script) {
 	sessionCaptions(s)
+	activityCaptions(s)
 	breadcrumbCaptions(s)
 	workspaceCaptions(s)
 	s.labels("Edit message", "Not available on example sessions — read-only", "Viewer closed")
@@ -330,12 +399,28 @@ l.useLayoutEffect(()=>{
 const n=oe()`)
 }
 
-// Standalone label constants outside JSX. Each literal occurs exactly once
-// in the named pinned chunk. IDs and data values are never dictionary keys.
+// Keep the source template for the English singular and plural variants.
+func (s *script) countCaption(source, key, count string) {
+	s.replace(source, `document.documentElement.lang==="zh-Hans"?dcsT(`+strconv.Quote(key)+`,{n:`+count+`}):`+source)
+}
+
+// These standalone display labels have a known occurrence count in the
+// pinned chunk. A change in that count must be reviewed before rewriting.
+func (s *script) repeatedLabel(key string, count int) {
+	if s.err != nil {
+		return
+	}
+	quoted := strconv.Quote(key)
+	if strings.Count(s.text, quoted) != count {
+		s.err = fmt.Errorf("%s: expected %d occurrences of %q", s.name, count, key)
+		return
+	}
+	s.text = strings.ReplaceAll(s.text, quoted, "dcsT("+quoted+")")
+}
+
 func (s *script) labels(keys ...string) {
 	for _, key := range keys {
-		quoted := strconv.Quote(key)
-		s.replace(quoted, "dcsT("+quoted+")")
+		s.repeatedLabel(key, 1)
 	}
 }
 
@@ -350,6 +435,7 @@ func settings(s *script) {
 	s.labels("Pinned sessions are visible across projects", "Not set", "Removed", "Shared", "Shared (re-ask pending)", "Declined",
 		"Connected directly", "Not configured — packages come from the public hosts (conda.anaconda.org, pypi.org)")
 	s.replace("heading:`${De} domains`,sub:Mt", `heading:dcsT("{app} domains",{app:De}),sub:dcsT(Mt)`)
+	s.replace("j?`${m.label} (required)`:u?m.label:`${y?\"Disable\":\"Enable\"} ${m.label}`", `u&&!j?dcsT(m.label):dcsT(j?"{0} (required)":y?"Disable {0}":"Enable {0}",[dcsT(m.label)])`)
 	s.replace("children:[m.label,e.jsx(", "children:[dcsT(m.label),e.jsx(")
 	s.replace("description:`Used for background review when work completes.", "description:`${dcsT('Used for background review when work completes.')}")
 
