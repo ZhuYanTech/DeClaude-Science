@@ -1,4 +1,4 @@
-.PHONY: build prepare test check-docs check smoke package dmg
+.PHONY: build prepare test check-site check-docs check smoke package dmg
 APP := dist/DeClaude Science.app
 VERSION := $(shell node -p "require('./npm/package.json').version")
 
@@ -59,11 +59,14 @@ package: dmg
 	node scripts/package.mjs
 	DCS_PACKAGE="$(CURDIR)/dist/zhuyan-tech-declaude-science-$(VERSION).tgz" go test -count=1 -run '^TestPackage$$' -v ./internal/update
 
-check-docs:
-	node scripts/check-docs.mjs
+check-site:
 	node --check site/language.js
 	node --check site/gallery.js
-	node --test scripts/check-docs.test.mjs scripts/check-site.test.mjs
+	node --test scripts/check-site.test.mjs
+
+check-docs: check-site
+	node scripts/check-docs.mjs
+	node --test scripts/check-docs.test.mjs
 
 check: check-docs test package
 

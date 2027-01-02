@@ -1,0 +1,96 @@
+name: Site
+on:
+  pull_request:
+    paths: &site-files
+      - 'site/**'
+      - 'scripts/check-site.test.mjs'
+      - '.github/workflows/site.yml'
+  push:
+    branches: [main]
+    paths: *site-files
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.scope.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: make check-site
+      - name: Deploy standalone site changes or a verified app release
+        id: scope
+        if: github.event_name == 'push' && !github.event.deleted
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            # A mixed push must wait for release.yml to verify its downloads.
+            other=$(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- . \
+              ':(exclude)site/**' ':(exclude)scripts/check-site.test.mjs' ':(exclude).github/workflows/site.yml')
+            if [[ -n "$other" ]]; then
+              echo "Mixed changes. The release workflow will deploy the site."
+              exit 0
+            fi
+          elif [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            exit 0
+          fi
+          echo 'deploy=true' >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: check
+    if: needs.check.outputs.deploy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency: declaude-science-pages
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify published download and prevent stale deployments
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(node -p "require('./npm/package.json').version")
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" |
+            jq -e --arg v "$version" '.tag_name == ("v" + $v) and
+              any(.assets[]; .name == ("DeClaude-Science-" + $v + "-darwin-arm64.dmg") and .state == "uploaded")'
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/trees/main" --jq '.tree[] | select(.path == "site").sha')
+          test "$current" = "$(git rev-parse HEAD:site)"
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        id: deployment
+      - name: Verify the public homepage against the checked commit
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          for attempt in {1..18}; do
+            echo "Checking public homepage (attempt $attempt)"
+            if curl -fsSL --max-time 20 "${PAGE_URL%/}/?commit=$GITHUB_SHA" -o "$RUNNER_TEMP/index.html" &&
+               cmp -s site/index.html "$RUNNER_TEMP/index.html"; then
+              echo "Verified $PAGE_URL at $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1

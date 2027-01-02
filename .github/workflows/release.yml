@@ -1,8 +1,13 @@
 name: macOS
 on:
   pull_request:
+    paths-ignore: &site-files
+      - 'site/**'
+      - 'scripts/check-site.test.mjs'
+      - '.github/workflows/site.yml'
   push:
     branches: [main]
+    paths-ignore: *site-files
     tags: ['v*', 'build-0.1.3-4']
 
 permissions:
@@ -150,43 +155,11 @@ jobs:
 
   pages:
     needs: release
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    concurrency: declaude-science-pages
     permissions:
       contents: read
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Keep older release retries from replacing the current site
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = "$GITHUB_REF_NAME"
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: site
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
-        id: deployment
-      - name: Verify the public homepage against the release
-        env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
-        run: |
-          for attempt in {1..18}; do
-            echo "Checking public homepage (attempt $attempt)"
-            if curl -fsSL --max-time 20 "${PAGE_URL%/}/?release=$GITHUB_SHA" -o "$RUNNER_TEMP/index.html" &&
-               cmp -s site/index.html "$RUNNER_TEMP/index.html"; then
-              echo "Verified $PAGE_URL at $GITHUB_SHA" | tee -a "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            sleep 10
-          done
-          exit 1
+    uses: ./.github/workflows/site.yml
 
   supplement:
     needs: check
