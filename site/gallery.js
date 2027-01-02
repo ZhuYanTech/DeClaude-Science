@@ -4,7 +4,7 @@ const photo = preview.querySelector('img');
 const dialog = document.querySelector('dialog');
 const full = dialog.querySelector('img');
 const descriptions = {
-  session: ['会话中的光变曲线与原始观测表', 'Light curve beside the original observation table'],
+  session: ['会话中的光变曲线与原始观测表', 'English photometry session with a summary table and stellar light curve'],
   models: ['模型来源、首选模型和自定义接口', 'Model sources, preferred model, and custom endpoints'],
   skills: ['科研技能列表与添加技能菜单', 'Research skills and the menu for adding a skill']
 };
@@ -19,7 +19,12 @@ function display(view) {
   preview.dataset.shot = view;
   photo.alt = descriptions[view][zh ? 0 : 1];
   preview.setAttribute('aria-label', (zh ? '查看原图，' : 'View full screenshot, ') + photo.alt);
-  photo.src = preview.href = './images/' + view + (zh ? '-zh.png' : '-en.png');
+  const src = './images/' + view + (zh ? '-zh.png' : '-en.png');
+  photo.src = preview.href = src;
+  if (dialog.open) {
+    full.src = src;
+    full.alt = photo.alt;
+  }
 }
 
 for (const button of buttons) {

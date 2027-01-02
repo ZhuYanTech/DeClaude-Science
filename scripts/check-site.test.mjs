@@ -21,17 +21,31 @@ test('主页下载与安装指南对应同一版，页内链接和本地资源�
   }
 });
 
-test('双语展示使用对应版本的未修改截图', () => {
-  const previous = {'models-en': 'v0.1.2/models', 'skills-en': 'v0.1.3/skill-en'};
+test('中英文展示分别使用 v0.1.5 的同语种实拍图，英文会话使用全英文样例', () => {
   const views = Array.from(html.matchAll(/data-view="(\w+)"/g), m => m[1]);
   assert.deepEqual(views, ['session', 'models', 'skills']);
   for (const view of views) {
     for (const lang of ['zh', 'en']) {
       const file = view + '-' + lang;
-      const source = previous[file] || 'v0.1.5/' + file;
+      const source = 'v0.1.5/' + (lang === 'en' ? 'site-' : '') + file;
       assert.ok(read(`site/images/${file}.png`).equals(read(`docs/versions/${source}.png`)), file);
     }
   }
+});
+
+test('两种语言各有八项卖点，并明示网络实测的范围', () => {
+  const headline = html.match(/<h1 lang="zh">(.+?)<\/h1>/)[1].replaceAll(/<\/?span>/g, '');
+  assert.equal(headline, 'Claude Science 不能用，不好用，我们绝不坐视不管');
+  const features = html.match(/<dl>([\s\S]*?)<\/dl>/)[1];
+  const items = [...features.matchAll(/<dt>(.*?)<\/dt>/g)];
+  assert.equal(items.length, 8);
+  for (const lang of ['zh', 'en']) {
+    for (const [, item] of items) assert.ok(item.includes(`lang="${lang}"`));
+    assert.equal(features.split(`<dd lang="${lang}">`).length - 1, 8);
+  }
+  assert.match(features, /本地会话实测 0 次 Claude 网络请求/);
+  assert.match(features, /Zero Claude requests in our local test/);
+  assert.doesNotMatch(html, /stay in Chinese/);
 });
 
 test('跟随首选语言，记住手动选择，切回自动后响应系统语言变更', () => {

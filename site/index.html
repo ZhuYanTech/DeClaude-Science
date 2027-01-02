@@ -24,6 +24,7 @@
       <a href="#top" class="brand"><img width="34" height="34" src="./images/declaude.png" alt="">DeClaude Science</a>
       <nav>
         <a href="#workbench"><span lang="zh">工作台</span><span lang="en">Workbench</span></a>
+        <a href="#features"><span lang="zh">核心功能</span><span lang="en">Features</span></a>
         <a href="#install"><span lang="zh">安装指南</span><span lang="en">Installation</span></a>
         <a href="#faq"><span lang="zh">常见问题</span><span lang="en">FAQ</span></a>
       </nav>
@@ -41,10 +42,10 @@
   </header>
   <main>
     <section class="intro">
-      <h1 lang="zh">在会话里分析，<span>在原始数据里核对</span></h1>
-      <h1 lang="en">Analyze in chat. <span>Verify with your data.</span></h1>
-      <p lang="zh">基于 Claude Science 的 Mac 科研工作台。<br>免登录打开本地项目，自选模型，用中文或英文开展研究。</p>
-      <p lang="en">A bilingual research workbench for Mac built on Claude Science.<br> Choose your model and open local projects without signing in.</p>
+      <h1 lang="zh">Claude Science <span>不能用，不好用，</span><span>我们绝不坐视不管</span></h1>
+      <h1 lang="en">When Claude Science <span>lets you down,</span> <span>we won’t stand by.</span></h1>
+      <p lang="zh">DeClaude Science 是一款 Mac 科研工作台。<br>免登录打开项目，自选模型，<span>用中文或英文分析数据、核对原文。</span></p>
+      <p lang="en">DeClaude Science is a research workbench for Mac.<br> Use your own model in English or Chinese, without a Claude login.</p>
       <div class="actions">
         <a class="button primary" href="https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.5/DeClaude-Science-0.1.5-darwin-arm64.dmg">
           <svg aria-hidden="true"><use href="#apple"/></svg><span lang="zh">下载 Mac 版</span><span lang="en">Download for Mac</span>
@@ -73,14 +74,14 @@
         </button>
       </div>
       <a class="preview" href="./images/session-en.png" aria-haspopup="dialog" aria-label="View full screenshot">
-        <img alt="A light curve next to the observation table" fetchpriority="high">
-        <noscript><img src="./images/session-en.png" alt="A light curve next to the observation table"></noscript>
+        <img alt="An English photometry session beside a stellar light curve" fetchpriority="high">
+        <noscript><img src="./images/session-en.png" alt="An English photometry session beside a stellar light curve"></noscript>
         <span class="expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg></span>
       </a>
       <figcaption aria-live="polite">
         <div id="session">
           <p lang="zh">11 个模拟测光点中，曲线的最低点对应右表 21:15 这一行，相对亮度为 0.967。</p>
-          <p lang="en">Of 11 simulated observations, the lowest brightness is 0.967 at 21:15. The original data and conversation stay in Chinese.</p>
+          <p lang="en">In this local demo, the table and light curve agree. Of 11 simulated observations, the lowest relative brightness is 0.967 at 21:15.</p>
         </div>
         <div id="models" hidden>
           <p lang="zh">用本机检测到的 Magpie 或 ChatGPT，也可以填写自定义接口地址和模型 ID。在会话中即可切换模型。</p>
@@ -92,6 +93,52 @@
         </div>
       </figcaption>
     </figure>
+
+    <section class="section features" id="features">
+      <h2><span lang="zh">为什么用 DeClaude Science</span><span lang="en">Why DeClaude Science?</span></h2>
+      <dl>
+        <div>
+          <dt><span lang="zh">免登录</span><span lang="en">No Claude sign-in</span></dt>
+          <dd lang="zh">打开应用就能新建本地项目，整理会话、文件和研究成果，无需 Claude 账号。</dd>
+          <dd lang="en">Create a local project and organize conversations, files, and results without a Claude account.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">自定义模型</span><span lang="en">Bring your own model</span></dt>
+          <dd lang="zh">连接已有的 Magpie、ChatGPT 或自定义接口。设置首选模型后，仍可在会话里切换。</dd>
+          <dd lang="en">Connect Magpie, ChatGPT, or a custom endpoint. Set a default model and switch mid-conversation.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">中英双语支持</span><span lang="en">English and Chinese</span></dt>
+          <dd lang="zh">界面默认跟随系统，也能手动切换。文件名、原始数据和模型回答保留原文。</dd>
+          <dd lang="en">Follow your system language or switch manually. Filenames, source data, and model replies stay in their original language.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">其他语言按需扩展</span><span lang="en">More languages on request</span></dt>
+          <dd lang="zh">需要其他语言？可以<a href="https://github.com/ZhuYanTech/DeClaude-Science/issues">提交需求</a>，或基于现有<a href="https://github.com/ZhuYanTech/DeClaude-Science/tree/main/internal/shell/locales">语言词典</a>贡献翻译。</dd>
+          <dd lang="en">Need another language? <a href="https://github.com/ZhuYanTech/DeClaude-Science/issues">Request it</a> or help translate the interface using the existing <a href="https://github.com/ZhuYanTech/DeClaude-Science/tree/main/internal/shell/locales">language files</a>.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">本地会话实测 0 次 Claude 网络请求</span><span lang="en">Zero Claude requests in our local test</span></dt>
+          <dd lang="zh">移除默认发往 Claude 的模型请求，改用你指定的接口。实测启动、会话和文件预览期间，12 次模型请求全部由本机测试接口接收。</dd>
+          <dd lang="en">Your chosen endpoint replaces the default Claude route. Our local test endpoint received all 12 model requests during a session with file previews.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">功能持续更新迭代</span><span lang="en">Ongoing updates</span></dt>
+          <dd lang="zh">从模型接入到科研查看器的中文提示，改进记录都能在<a href="https://github.com/ZhuYanTech/DeClaude-Science/releases">版本说明</a>里查到。可在应用内检查更新并重启升级。</dd>
+          <dd lang="en">Follow improvements to model support and scientific viewers in the <a href="https://github.com/ZhuYanTech/DeClaude-Science/releases">release notes</a>. Check for updates and restart to upgrade inside the app.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">开源共享</span><span lang="en">Open source</span></dt>
+          <dd lang="zh">启动器、适配层和原创文档按 <a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/LICENSE">MIT 许可</a>开放。Claude Science 内核和第三方组件各自适用原有条款。</dd>
+          <dd lang="en">The launcher, adapter, and original documentation are available under the <a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/LICENSE">MIT license</a>. The Claude Science runtime and third-party components have separate terms.</dd>
+        </div>
+        <div>
+          <dt><span lang="zh">社区共建</span><span lang="en">Built with the community</span></dt>
+          <dd lang="zh">分享一份可复现的样例，反馈一个难用的操作，或直接提交代码。<a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/CONTRIBUTING.md">查看贡献指南</a></dd>
+          <dd lang="en">Share a reproducible example, tell us where you got stuck, or submit a patch. <a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/CONTRIBUTING.md">Read the contribution guide (Chinese)</a>.</dd>
+        </div>
+      </dl>
+    </section>
 
     <section class="section" id="install">
       <h2><span lang="zh">开始第一次分析</span><span lang="en">Your first analysis</span></h2>
@@ -124,6 +171,11 @@
           <summary><span lang="zh">DeClaude Science 和 Claude Science 有什么关系？</span><span lang="en">How does this relate to Claude Science?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
           <p lang="zh">DeClaude Science 由 ZhuYanTech 独立维护，使用 Claude Science 0.1.76 内核的独立副本。无需预装官方应用，也不会修改已有的官方应用。你可以免登录进入本地工作区，自选模型，切换中英文界面。</p>
           <p lang="en">ZhuYanTech maintains DeClaude Science independently. It uses a separate copy of the Claude Science 0.1.76 runtime. It requires no prior installation of the official app and leaves existing copies untouched. Open the local workspace without signing in, choose a model, and switch between English and Chinese.</p>
+        </details>
+        <details>
+          <summary><span lang="zh">“0 次 Claude 网络请求”覆盖哪些操作？</span><span lang="en">What did the zero-request test cover?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
+          <p lang="zh">在 v0.1.5 的隔离工作区里，我们测试了启动、新建项目、浏览模型、技能和连接器设置，以及上传和预览文件。会话的 12 次模型请求都由本机测试接口接收。若你选用 Claude 接口或 Anthropic 托管的连接器，请求仍可能发往相应服务。其他模型服务和更新检查也可能联网。</p>
+          <p lang="en">In an isolated v0.1.5 workspace, we tested startup, project creation, model, skill and connector settings, uploads, and file previews. Our local test endpoint received all 12 model requests. A Claude endpoint or an Anthropic-hosted connector you choose may contact those services. Other model providers and update checks may also use the network.</p>
         </details>
         <details>
           <summary><span lang="zh">哪些数据会发给模型服务商？</span><span lang="en">What does the model provider receive?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>

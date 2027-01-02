@@ -33,7 +33,7 @@ nav { gap: 32px }
 .language::before { content: ''; height: 20px; border-left: 1px solid var(--rule); margin-right: 22px }
 .language svg:last-of-type { width: 14px }
 .language select { position: absolute; inset: 0; width: 100%; opacity: 0 }
-.intro { text-align: center; position: relative; padding: clamp(70px, 6.6vw, 110px) 20px 0 }
+.intro { text-align: center; position: relative; padding: clamp(50px, 4.5vw, 82px) 20px 0 }
 main { overflow: clip }
 .intro::before, .intro::after {
   content: '';
@@ -53,7 +53,9 @@ main { overflow: clip }
 h1, h2 { font-family: var(--serif); font-weight: 500; text-wrap: balance }
 h1 { font-size: clamp(40px, 4.45vw, 76px); line-height: 1.12; letter-spacing: -.054em }
 h1[lang=zh] { font-size: clamp(40px, 4.2vw, 72px); font-weight: 600; letter-spacing: -.035em; line-height: 1.23 }
-.intro p { margin: 22px auto 0; font-size: clamp(17px, 1.4vw, 22px); line-height: 1.65; color: var(--muted); text-wrap: balance }
+h1 span { white-space: nowrap }
+h1 span:last-child { display: block }
+.intro p { margin: 22px auto 0; max-width: min(59vw, 40em); font-size: clamp(17px, 1.4vw, 22px); line-height: 1.65; color: var(--muted); text-wrap: balance }
 .actions { margin-top: 29px; justify-content: center; gap: 12px }
 .button { min-height: 48px; padding: 0 21px; gap: 10px; border: 1px solid #c9c6bb; font-weight: 500; background: var(--paper); border-radius: 10px }
 .button:hover { background: #eeebe2; color: var(--ink) }
@@ -64,7 +66,7 @@ h1[lang=zh] { font-size: clamp(40px, 4.2vw, 72px); font-weight: 600; letter-spac
 .compat { margin-top: 13px; font-size: 13px; color: #726e65; word-spacing: .12em }
 .compat a:hover { text-decoration: underline }
 figure, .section { width: min(82%, 1100px); margin-inline: auto }
-figure { margin-top: clamp(46px, 4.3vw, 78px) }
+figure { margin-top: clamp(38px, 3.4vw, 60px) }
 .tabs { justify-content: center; gap: 6px; margin: 0 auto 19px }
 .tabs button { gap: 8px; padding: 8px 17px; border-radius: 30px; color: var(--muted); font-size: 15px; font-weight: 500 }
 .tabs button:hover { background: #efede6 }
@@ -83,7 +85,6 @@ figure { margin-top: clamp(46px, 4.3vw, 78px) }
 }
 .preview > img:not([src]) { display: none }
 .preview img { height: 100%; object-fit: cover; object-position: center top }
-:root[lang=en] [data-shot=models] img { object-position: center; transform: scale(1.21) }
 .expand, dialog button { display: grid; place-items: center; border-radius: 50%; width: 38px; height: 38px; background: #fff; color: var(--ink); border: 1px solid var(--rule); box-shadow: 0 2px 8px #24231f14 }
 .expand { position: absolute; bottom: 16px; right: 16px }
 .preview:hover .expand, dialog button:hover { background: var(--ink); color: white }
@@ -91,8 +92,13 @@ figcaption { margin: 25px auto 0; color: var(--muted); text-align: center; font-
 .section { display: grid; grid-template-columns: 38% 1fr; border-top: 1px solid var(--rule); margin-top: 84px; padding-block: 62px 8px }
 h2 { font-size: clamp(33px, 3.1vw, 48px); letter-spacing: -.04em; line-height: 1.2; text-align: left; padding-right: 24px }
 :root[lang=zh-Hans] h2 { font-weight: 600 }
-h3, summary { font-weight: 550; line-height: 1.5; font-size: 19px }
-.section p { margin-top: 9px; color: var(--muted); line-height: 1.8 }
+h3, summary, dt { font-weight: 550; line-height: 1.5; font-size: 19px }
+.section p, dd { margin: 9px 0 0; color: var(--muted); line-height: 1.8 }
+.features { display: block }
+.features dl { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 7%; margin: 44px 0 0 }
+.features dt { display: flex; align-items: baseline; gap: 10px }
+.features dt::before { content: ''; width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--accent); align-self: flex-start; margin-top: .56em }
+.features dd { margin-left: 18px }
 .section a { color: var(--accent); text-underline-offset: 3px }
 .section a:hover { text-decoration: underline }
 ol { padding-left: 24px }
@@ -115,6 +121,7 @@ dialog button { margin: 0 0 12px auto }
 html:has(dialog[open]) { overflow: hidden }
 
 @media (max-width: 1050px) {
+  nav { gap: 18px }
   .intro::before, .intro::after { width: 30vw; top: 58px }
   .intro::before { left: -7% }
   .intro::after { right: -7% }
@@ -122,11 +129,16 @@ html:has(dialog[open]) { overflow: hidden }
   figure, .section { width: 89% }
   .section { grid-template-columns: 35% 1fr }
 }
+@media (max-width: 890px) {
+  header .bar { gap: 16px }
+  .language::before { margin-right: 6px }
+  nav { gap: 14px }
+}
 @media (max-width: 810px) {
   nav, .language::before { display: none }
   .bar { min-height: 66px; gap: 16px }
   .intro { padding-top: 55px }
-  h1, h1[lang=zh] { max-width: 12em; margin-inline: auto; font-size: clamp(34px, 6.3vw, 49px) }
+  h1, h1[lang=zh] { margin-inline: auto; font-size: clamp(34px, 6vw, 49px) }
   h1 span { display: block }
   .intro p { max-width: 78vw; font-size: 16px }
   .intro::before, .intro::after { top: -4vw; width: 34vw }
@@ -134,6 +146,7 @@ html:has(dialog[open]) { overflow: hidden }
   .intro::after { right: -8% }
   .section { display: block; padding-top: 40px; margin-top: 56px }
   h2 { margin-bottom: 30px }
+  .features dl { margin-top: 0; gap: 28px 5% }
   footer { margin-top: 70px }
   footer .bar { flex-wrap: wrap; column-gap: 24px }
   footer .bar > span { flex-basis: 100% }
@@ -145,13 +158,15 @@ html:has(dialog[open]) { overflow: hidden }
   .bar { font-size: 14px; gap: 12px }
   .language { gap: 5px }
   .language svg:first-child { width: 17px }
-  .intro { padding: 68px 16px 0 }
+  .intro { padding: 52px 16px 0 }
   .intro::before, .intro::after { width: 38vw; top: -7vw }
   .intro::before { left: -6% }
   .intro::after { right: -6% }
-  h1, h1[lang=zh] { font-size: clamp(29px, 8.7vw, 42px); line-height: 1.25 }
+  h1, h1[lang=zh] { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.23 }
+  h1[lang=en] { font-size: clamp(26px, 7.8vw, 40px) }
   .intro p { margin-top: 18px; max-width: 22em }
-  .intro p[lang=zh] { max-width: 19.5em }
+  .intro p[lang=zh] { max-width: 22em }
+  .intro p[lang=zh] span { display: block }
   .intro p[lang=en] br { display: none }
   .actions { gap: 9px; margin-top: 24px }
   .button { font-size: 15px; gap: 7px; padding-inline: 15px }
@@ -160,13 +175,15 @@ html:has(dialog[open]) { overflow: hidden }
   .tabs svg { width: 17px }
   .preview { aspect-ratio: 1.25; border-radius: 10px; box-shadow: 0 0 0 4px #eae7df99, 0 12px 28px -15px #4f402240 }
   [data-shot=session] img { transform: scale(1.52); transform-origin: 40% top }
-  :root[lang=en] [data-shot=session] img { transform: scale(1.3); transform-origin: 32% top }
+  :root[lang=en] .preview { aspect-ratio: 1.43 }
+  :root[lang=en] [data-shot=session] img { transform: none; object-position: right top }
   [data-shot=skills] img { object-position: 85% top }
   .expand { bottom: 9px; right: 9px }
   figcaption { font-size: 14px; text-align: left }
   h2 { font-size: 30px }
-  h3, summary { font-size: 17px }
-  .section p { font-size: 15px }
+  .features dl { grid-template-columns: 1fr }
+  h3, summary, dt { font-size: 17px }
+  .section p, dd { font-size: 15px }
 }
 @media (max-width: 370px) {
   .brand { font-size: 18px }
