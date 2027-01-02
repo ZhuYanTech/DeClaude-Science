@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DeClaude Science — A research workbench for Mac</title>
+  <meta name="description" content="Open local projects without signing in, connect your preferred model, and check analyses alongside source data in a bilingual research workbench for Mac.">
+  <meta name="theme-color" content="#faf9f5">
+  <link rel="icon" href="./images/declaude.png">
+  <script src="./language.js"></script>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./gallery.js"></script>
+</head>
+<body id="top">
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+    <symbol id="cross" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="apple" viewBox="0 0 24 24">
+      <path stroke="none" fill="currentColor" d="M17.05 12.55c-.03-2.75 2.25-4.09 2.36-4.15-1.3-1.89-3.31-2.15-4.02-2.17-1.7-.18-3.34 1.01-4.2 1.01-.88 0-2.22-1-3.66-.97-1.87.03-3.63 1.11-4.59 2.79-1.99 3.44-.51 8.5 1.4 11.28.94 1.35 2.04 2.85 3.47 2.8 1.4-.06 1.93-.9 3.62-.9 1.67 0 2.15.9 3.61.87 1.51-.03 2.45-1.36 3.36-2.72 1.09-1.55 1.52-3.09 1.54-3.17-.03-.01-2.85-1.09-2.89-4.67ZM14.27 4.4c.76-.95 1.28-2.23 1.13-3.53-1.1.05-2.49.77-3.28 1.7-.7.81-1.33 2.16-1.16 3.39 1.24.1 2.51-.63 3.31-1.56Z"/>
+    </symbol>
+  </svg>
+  <header>
+    <div class="bar">
+      <a href="#top" class="brand"><img width="34" height="34" src="./images/declaude.png" alt="">DeClaude Science</a>
+      <nav>
+        <a href="#workbench"><span lang="zh">工作台</span><span lang="en">Workbench</span></a>
+        <a href="#install"><span lang="zh">安装指南</span><span lang="en">Installation</span></a>
+        <a href="#faq"><span lang="zh">常见问题</span><span lang="en">FAQ</span></a>
+      </nav>
+      <label class="language">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
+        <span lang="zh">中文</span><span lang="en">English</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
+        <select id="language" aria-label="Language / 语言">
+          <option value="auto">Follow system</option>
+          <option value="zh">简体中文</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <h1 lang="zh">在会话里分析，<span>在原始数据里核对</span></h1>
+      <h1 lang="en">Analyze in chat. <span>Verify with your data.</span></h1>
+      <p lang="zh">基于 Claude Science 的 Mac 科研工作台。<br>免登录打开本地项目，自选模型，用中文或英文开展研究。</p>
+      <p lang="en">A bilingual research workbench for Mac built on Claude Science.<br> Choose your model and open local projects without signing in.</p>
+      <div class="actions">
+        <a class="button primary" href="https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.5/DeClaude-Science-0.1.5-darwin-arm64.dmg">
+          <svg aria-hidden="true"><use href="#apple"/></svg><span lang="zh">下载 Mac 版</span><span lang="en">Download for Mac</span>
+        </a>
+        <a class="button" href="https://github.com/ZhuYanTech/DeClaude-Science">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 .8a11.5 11.5 0 0 0-3.63 22.41c.58.11.79-.25.79-.56v-2.14c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.02 1.76 2.69 1.25 3.34.95.1-.74.4-1.25.73-1.54-2.55-.29-5.23-1.27-5.23-5.68 0-1.25.44-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.16 1.18a11.06 11.06 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.12 3.05a4.45 4.45 0 0 1 1.18 3.09c0 4.42-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .8Z"/></svg>
+          GitHub<svg class="arrow" aria-hidden="true"><use href="#out"/></svg>
+        </a>
+      </div>
+      <div class="compat"><a href="https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5">v0.1.5</a> · Apple Silicon · macOS 13+</div>
+    </section>
+
+    <figure id="workbench">
+      <div class="tabs" role="group" aria-label="Screenshots / 界面截图">
+        <button data-view="session" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="16" rx="3"/><path d="M8 4v16m3.5-6 2.2-2.5 2.3 2 2.5-3.5"/></svg>
+          <span lang="zh">科研会话</span><span lang="en">Workspace</span>
+        </button>
+        <button data-view="models" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2.5 7 9.5-5 9.5 5-9.5 5zM2.5 12l9.5 5 9.5-5M2.5 17l9.5 5 9.5-5"/></svg>
+          <span lang="zh">自定义模型</span><span lang="en">Models</span>
+        </button>
+        <button data-view="skills" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h-4a1 1 0 0 0-1 1v5a2.8 2.8 0 1 1 0 5v4a1 1 0 0 0 1 1h5a2.8 2.8 0 1 1 5 0h4a1 1 0 0 0 1-1v-4a2.8 2.8 0 1 0 0-5V5a1 1 0 0 0-1-1h-4a3 3 0 1 0-6 0Z"/></svg>
+          <span lang="zh">科研技能</span><span lang="en">Skills</span>
+        </button>
+      </div>
+      <a class="preview" href="./images/session-en.png" aria-haspopup="dialog" aria-label="View full screenshot">
+        <img alt="A light curve next to the observation table" fetchpriority="high">
+        <noscript><img src="./images/session-en.png" alt="A light curve next to the observation table"></noscript>
+        <span class="expand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/></svg></span>
+      </a>
+      <figcaption aria-live="polite">
+        <div id="session">
+          <p lang="zh">11 个模拟测光点中，曲线的最低点对应右表 21:15 这一行，相对亮度为 0.967。</p>
+          <p lang="en">Of 11 simulated observations, the lowest brightness is 0.967 at 21:15. The original data and conversation stay in Chinese.</p>
+        </div>
+        <div id="models" hidden>
+          <p lang="zh">用本机检测到的 Magpie 或 ChatGPT，也可以填写自定义接口地址和模型 ID。在会话中即可切换模型。</p>
+          <p lang="en">Choose Magpie or ChatGPT when detected, or add an endpoint and model ID. Switch models in a session.</p>
+        </div>
+        <div id="skills" hidden>
+          <p lang="zh">把重复的分析步骤写成技能。可以在会话中描述需求、从头编写、上传技能包，或从 GitHub 导入。</p>
+          <p lang="en">Turn a recurring analysis into a skill. Describe it in chat, write it from scratch, upload a package, or import it from GitHub.</p>
+        </div>
+      </figcaption>
+    </figure>
+
+    <section class="section" id="install">
+      <h2><span lang="zh">开始第一次分析</span><span lang="en">Your first analysis</span></h2>
+      <div>
+        <ol>
+          <li>
+            <h3><span lang="zh">在 Mac 上安装</span><span lang="en">Install on your Mac</span></h3>
+            <p lang="zh">在<a href="https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5">发布页</a>核对 SHA-256，打开 DMG，将应用拖入“应用程序”。应用采用本地签名，未经 Apple 公证。首次启动若缺少匹配的内核，会下载约 198 MiB。</p>
+            <p lang="en">Verify the SHA-256 on the <a href="https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5">release page</a>. Open the DMG and drag the app to Applications. The app is locally signed and has no Apple notarization. If needed, the first launch downloads about 198 MiB of runtime files.</p>
+          </li>
+          <li>
+            <h3><span lang="zh">选择模型</span><span lang="en">Connect a model</span></h3>
+            <p lang="zh">进入“设置 → 功能 → 模型”，选择 Magpie、ChatGPT 或自定义接口。使用模型可能需要服务商账号或密钥。</p>
+            <p lang="en">Open Settings → Capabilities → Model. Choose Magpie, ChatGPT, or a custom endpoint. Your provider may require an account or API key.</p>
+          </li>
+          <li>
+            <h3><span lang="zh">拿一份表格试试</span><span lang="en">Try a data table</span></h3>
+            <p lang="zh">新建项目，点输入框的“＋”附加一份公开数据表。试着问“最低值出现在哪一行？”点击文件名，在会话旁打开原表核对。</p>
+            <p lang="en">Create a project and use + to attach a public dataset. Ask “Which row has the lowest value?” Click the filename to open the table beside the conversation and check the answer.</p>
+          </li>
+        </ol>
+        <a class="more" href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/docs/install.md"><span lang="zh">安装、升级和故障排查</span><span lang="en">Installation and troubleshooting (Chinese)</span><svg class="arrow" aria-hidden="true"><use href="#out"/></svg></a>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <h2><span lang="zh">常见问题</span><span lang="en">Common questions</span></h2>
+      <div>
+        <details>
+          <summary><span lang="zh">DeClaude Science 和 Claude Science 有什么关系？</span><span lang="en">How does this relate to Claude Science?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
+          <p lang="zh">DeClaude Science 由 ZhuYanTech 独立维护，使用 Claude Science 0.1.76 内核的独立副本。无需预装官方应用，也不会修改已有的官方应用。你可以免登录进入本地工作区，自选模型，切换中英文界面。</p>
+          <p lang="en">ZhuYanTech maintains DeClaude Science independently. It uses a separate copy of the Claude Science 0.1.76 runtime. It requires no prior installation of the official app and leaves existing copies untouched. Open the local workspace without signing in, choose a model, and switch between English and Chinese.</p>
+        </details>
+        <details>
+          <summary><span lang="zh">哪些数据会发给模型服务商？</span><span lang="en">What does the model provider receive?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
+          <p lang="zh">项目、历史和附件保存在本机。调用模型时，对话、附件内容和工具输出可能发送给所选服务。自定义接口的密钥只保存在内存中，退出后需要重新输入。<a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/SECURITY.md">查看数据去向</a></p>
+          <p lang="en">Projects, history, and attachments are stored on your Mac. Requests to your provider can include conversation history, attachment contents, and tool output. Custom API keys are held in memory and must be reentered after quitting. <a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/SECURITY.md">Data handling (Chinese)</a></p>
+        </details>
+        <details>
+          <summary><span lang="zh">除了表格，还能查看哪些文件？</span><span lang="en">What else can I open alongside a conversation?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
+          <p lang="zh">可以预览图片、PDF 和笔记本，也有分子结构、基因组和多序列比对等专用查看器。能否打开具体文件取决于格式、大小和内核支持。</p>
+          <p lang="en">Preview images, PDFs, and notebooks, or use specialized viewers for molecular structures, genomes, and sequence alignments. Preview support depends on the file format, size, and runtime.</p>
+        </details>
+        <details>
+          <summary><span lang="zh">切换语言会改变研究内容吗？</span><span lang="en">Does switching languages change my research?</span><svg aria-hidden="true"><use href="#cross"/></svg></summary>
+          <p lang="zh">项目名称、数据和模型回答都会保留原文。在应用“设置 → 通用 → 语言”选择跟随系统、简体中文或 English，保存工作后应用并重新加载。</p>
+          <p lang="en">Project names, data, and model responses stay in their original language. In Settings → General → Language, choose the system default, Simplified Chinese, or English. Save your work before applying and reloading.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="bar">
+      <span lang="zh">由 ZhuYanTech 独立维护，与 Anthropic 无隶属关系。</span>
+      <span lang="en">An independent project by ZhuYanTech. Unaffiliated with Anthropic.</span>
+      <a href="https://github.com/ZhuYanTech/DeClaude-Science/releases"><span lang="zh">版本记录</span><span lang="en">Releases</span></a>
+      <a href="https://github.com/ZhuYanTech/DeClaude-Science/issues"><span lang="zh">反馈问题</span><span lang="en">Issues</span></a>
+      <a href="https://github.com/ZhuYanTech/DeClaude-Science/blob/main/docs/licensing.md"><span lang="zh">许可说明</span><span lang="en">Licensing</span></a>
+    </div>
+  </footer>
+  <dialog aria-label="Screenshot / 界面截图">
+    <form method="dialog"><button aria-label="Close / 关闭" autofocus><svg aria-hidden="true"><use href="#cross"/></svg></button></form>
+    <div class="full"><img alt=""></div>
+  </dialog>
+</body>
+</html>

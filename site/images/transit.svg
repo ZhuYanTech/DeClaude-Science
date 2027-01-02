@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 500 500">
+  <defs>
+    <radialGradient id="light" cx=".72" cy=".27" r=".82">
+      <stop stop-color="#ffcb93"/><stop offset=".58" stop-color="#ee956d"/><stop offset="1" stop-color="#c45a35"/>
+    </radialGradient>
+    <pattern id="dots" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(23)">
+      <circle cx="1" cy="1" r=".78" fill="#81351b"/>
+    </pattern>
+    <filter id="grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" result="grain"/>
+      <feColorMatrix in="grain" values="0 0 0 0 .37 0 0 0 0 .11 0 0 0 0 .04 0 5 0 0 -2.2"/>
+      <feComposite in2="SourceGraphic" operator="in"/>
+    </filter>
+    <path id="star" d="M-9 0Q-.6-.6 0-12Q.6-.6 9 0Q.6.6 0 12Q-.6.6-9 0" fill="#595444"/>
+    <path id="tick" d="M0-110v-11m0 231v11m-110-121h-11m231 0h11"/>
+  </defs>
+  <g fill="none" stroke="#928773" stroke-width=".8">
+    <path d="M-18 43C135 90 184 264 275 541" stroke-dasharray="4 5"/>
+    <path d="M-15 141Q198 121 419 510M-10 416Q134 286 357 261"/>
+    <path d="M-20 383Q202 239 340 235" stroke-dasharray="1 6" stroke-linecap="round" stroke-width="1.4"/>
+    <circle cx="123" cy="278" r="111"/>
+    <circle cx="123" cy="278" r="115" stroke-width="4" stroke-dasharray=".7 5.32"/>
+    <g transform="translate(123 278)"><use xlink:href="#tick"/><use xlink:href="#tick" transform="rotate(45)"/></g>
+  </g>
+  <circle cx="123" cy="278" r="88" fill="url(#light)"/>
+  <circle cx="123" cy="278" r="88" opacity=".29" filter="url(#grain)"/>
+  <path d="M184 215A88 88 0 1 0 204 313Q70 412 58 287Q49 174 184 215Z" fill="url(#dots)" opacity=".62"/>
+  <g fill="none" stroke="#ac5334" stroke-width=".8">
+    <circle cx="123" cy="278" r="88"/><circle cx="123" cy="278" r="92" stroke-dasharray="1 3"/>
+  </g>
+  <path d="M-3 384Q157 246 304 243" stroke="#514735" fill="none" stroke-width=".85" stroke-dasharray="4 4"/>
+  <circle cx="157" cy="276" r="17" fill="#373935"/>
+  <circle cx="157" cy="276" r="17" fill="#fff" filter="url(#grain)" opacity=".4"/>
+  <circle cx="157" cy="276" r="19" stroke="#ffcf99" fill="none" stroke-width=".8"/>
+  <g fill="#645e50">
+    <circle cx="206" cy="120" r="2"/><circle cx="288" cy="381" r="1.7"/><circle cx="95" cy="65" r="1.4"/>
+    <circle cx="304" cy="243" r="3.2"/><circle cx="65" cy="379" r="3"/><circle cx="212" cy="427" r="1.7"/>
+    <circle cx="340" cy="195" r="1.3"/><circle cx="18" cy="103" r="1.2"/><circle cx="280" cy="330" r="1.8"/>
+  </g>
+  <use xlink:href="#star" transform="translate(199 78) scale(.87)"/>
+  <use xlink:href="#star" transform="translate(74 119) scale(.6)"/>
+  <use xlink:href="#star" transform="translate(369 318) scale(.75)"/>
+  <use xlink:href="#star" transform="translate(96 438) scale(.55)"/>
+  <path d="M271 199h10m-5-5v10M136 125h9m-4-4v8M320 411h12m-6-6v12" stroke="#b86748" fill="none"/>
+</svg>
