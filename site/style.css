@@ -65,6 +65,7 @@ h1 span:last-child { display: block }
 .arrow { width: 15px; height: 15px; stroke-width: 2 }
 .compat { margin-top: 13px; font-size: 13px; color: #726e65; word-spacing: .12em }
 .compat a:hover { text-decoration: underline }
+.platforms { margin-top: 3px; word-spacing: normal }
 figure, .section { width: min(82%, 1100px); margin-inline: auto }
 figure { margin-top: clamp(38px, 3.4vw, 60px) }
 .tabs { justify-content: center; gap: 6px; margin: 0 auto 19px }

@@ -61,7 +61,9 @@ package: dmg
 
 check-docs:
 	node scripts/check-docs.mjs
-	node --test scripts/check-docs.test.mjs
+	node --check site/language.js
+	node --check site/gallery.js
+	node --test scripts/check-docs.test.mjs scripts/check-site.test.mjs
 
 check: check-docs test package
 

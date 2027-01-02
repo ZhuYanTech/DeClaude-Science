@@ -7,11 +7,14 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url));
 const html = read('site/index.html').toString();
 
 test('主页下载与安装指南对应同一版，页内链接和本地资源有效', () => {
-  const {version} = JSON.parse(read('npm/package.json'));
+  const {version, homepage} = JSON.parse(read('npm/package.json'));
   const url = 'https://github.com/ZhuYanTech/DeClaude-Science/releases/download/' +
     `v${version}/DeClaude-Science-${version}-darwin-arm64.dmg`;
   assert.ok(html.includes(`href="${url}"`));
   assert.ok(read('README.md').includes(url));
+  assert.ok(read('README.md').includes(`](${homepage})`));
+  assert.ok(html.includes(`/releases/tag/v${version}">v${version}</a>`));
+  for (const [, tag] of html.matchAll(/\/releases\/tag\/v([\d.]+)/g)) assert.equal(tag, version);
   for (const [, path] of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     if (path.startsWith('#')) assert.ok(html.includes(`id="${path.slice(1)}"`), path);
     else if (!path.startsWith('https://')) assert.ok(read('site/' + path).length, path);
@@ -21,13 +24,21 @@ test('主页下载与安装指南对应同一版，页内链接和本地资源�
   }
 });
 
+test('只提供 macOS 下载，Windows 和 Linux CLI 均显示即将推出', () => {
+  const links = [...html.matchAll(/href="[^"]*\/releases\/download\/[^"]+"/g)];
+  assert.equal(links.length, 1);
+  assert.match(links[0][0], /-darwin-arm64\.dmg"/);
+  assert.match(html, /lang="zh">Windows 和 Linux 命令行版即将推出</);
+  assert.match(html, /lang="en">Windows and Linux CLI coming soon</);
+});
+
 test('中英文展示分别使用 v0.1.5 的同语种实拍图，英文会话使用全英文样例', () => {
   const views = Array.from(html.matchAll(/data-view="(\w+)"/g), m => m[1]);
   assert.deepEqual(views, ['session', 'models', 'skills']);
   for (const view of views) {
     for (const lang of ['zh', 'en']) {
       const file = view + '-' + lang;
-      const source = 'v0.1.5/' + (lang === 'en' ? 'site-' : '') + file;
+      const source = (lang === 'en' ? 'v0.1.6/site-' : 'v0.1.5/') + file;
       assert.ok(read(`site/images/${file}.png`).equals(read(`docs/versions/${source}.png`)), file);
     }
   }

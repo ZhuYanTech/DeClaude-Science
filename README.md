@@ -2,7 +2,9 @@
 
 面向科研工作者的科研工作台：以 Claude Science 0.1.76 为科研内核，实现免登录、自定义模型、中文支持、科研查看器、拓展其他能力等自建科研生态。
 
-**[下载 v0.1.5 DMG](https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.5/DeClaude-Science-0.1.5-darwin-arm64.dmg)**　[Apple Silicon Mac](npm/package.json) · [macOS 13 及以上](scripts/Info.plist) · [ZIP 和 SHA-256](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.5) · [本版说明 v0.1.5](docs/versions/v0.1.5.md)
+[中英文项目主页](https://zhuyantech.github.io/DeClaude-Science/) · **[下载 v0.1.6 DMG](https://github.com/ZhuYanTech/DeClaude-Science/releases/download/v0.1.6/DeClaude-Science-0.1.6-darwin-arm64.dmg)**　[Apple Silicon Mac](npm/package.json) · [macOS 13 及以上](scripts/Info.plist) · [ZIP 和 SHA-256](https://github.com/ZhuYanTech/DeClaude-Science/releases/tag/v0.1.6) · [本版说明 v0.1.6](docs/versions/v0.1.6.md)
+
+本版仅提供 macOS 安装包。Windows 和 Linux 命令行版即将推出。
 
 ## 在会话里分析，在查看器里核对
 
@@ -44,4 +46,4 @@
 
 [贡献指南](CONTRIBUTING.md) · [行为准则](CODE_OF_CONDUCT.md) · [路线图与三个入门任务](docs/roadmap.md) · [问题反馈](https://github.com/ZhuYanTech/DeClaude-Science/issues/new/choose) · [私密报告漏洞](https://github.com/ZhuYanTech/DeClaude-Science/security/advisories/new)
 
-[开发、构建与发布](docs/development.md#构建与发布) · [版本记录](docs/versions.md) · [最新发布](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [npm 0.1.5](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.5)
+[开发、构建与发布](docs/development.md#构建与发布) · [版本记录](docs/versions.md) · [最新发布](https://github.com/ZhuYanTech/DeClaude-Science/releases/latest) · [npm 0.1.6](https://www.npmjs.com/package/@zhuyan-tech/declaude-science/v/0.1.6)

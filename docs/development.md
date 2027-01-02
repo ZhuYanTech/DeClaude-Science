@@ -35,10 +35,12 @@ await task.page('p1').goto(url);
 ## 构建与发布
 
 1. 依次更新 [Version](../internal/shell/customize.go)、[npm 版本](../npm/package.json)、[构建号](../scripts/Info.plist)和[首页](../README.md)。检查第三方许可与实际依赖一致。许可全文[嵌入应用](../main.go)，旧版[更新器](../internal/update/npm.go)对归档路径有白名单，添加归档文件前要验证旧版升级。
+   同步 [site/index.html](../site/index.html) 的安装包和发布说明链接。运行 `python3 -m http.server 48715 --bind 127.0.0.1 --directory site`，用 ego-lite 验收双语、截图和平台提示。保留历史截图和实测记录对应的真实版本号。
 2. 保留[开发进度](versions.md)中用户的目标原文和顺序，按[版本文档约定](../AGENTS.md#版本文档和发布)记录。当版收尾只留「本版目标」和一条「交付结果」，链接同一份 `docs/versions/vX.Y.Z.md`。详情标题用 `# vX.Y.Z · 标题`，二级标题依次为「更新说明」「验收证据」「已知限制」。更新说明按顶层目标从 1 连续编号，每项一行。逐项复核证据、最终截图、升级路径和限制。
 3. 运行下列检查。[文档脚本](../scripts/check-docs.mjs)与[打包脚本](../scripts/package.mjs)把发布说明和 npm 首页里的相对链接固定到对应标签。核对 `dist/` 的 DMG、ZIP 和 tgz，在干净目录检验准备提交的同一棵文件树。检查失败或文档不完整时停止发布。
 4. 将代码、文档、测试和证据一起提交并推送 main。确认 [Actions](https://github.com/ZhuYanTech/DeClaude-Science/actions/workflows/release.yml) 对该提交检查成功，才用 `git tag -a vX.Y.Z <已通过的提交> -m "DeClaude Science vX.Y.Z"` 创建附注标签，随后 `git push origin vX.Y.Z`。不要移动已发布标签。
 5. [发布工作流](../.github/workflows/release.yml)按标签生成说明、上传附件并核对下载，以同一 tgz 发布到 npm。维护者需预先配置仓库密钥 NPM_TOKEN 或 [npm 可信发布](https://docs.npmjs.com/trusted-publishers/)。核对 GitHub Release 的说明、附件和 SHA-256，以及 Actions 摘要中的 npm latest、下载比对。打开对应版本 npm 页面检查安装入口。失败时报告所在步骤，解决原因后重跑原任务，复用已有附件。无需为发布状态再提交文档。
+6. 发布校验通过后，同一工作流的 `pages` 任务仅部署标签中的 `site/`，再逐字节比对线上首页。仓库 Pages 使用 GitHub Actions，`github-pages` 环境允许版本标签 `v*.*.*`。若仅网站失败，重试失败的任务即可。用 ego-lite 打开[项目主页](https://zhuyantech.github.io/DeClaude-Science/)验证实际下载，核对 GitHub About 的 Website 与 [npm homepage](../npm/package.json) 一致。
 
 ```sh
 make check RELEASE_TAG=vX.Y.Z
