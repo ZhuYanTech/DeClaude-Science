@@ -36,6 +36,9 @@ test('中英文展示分别使用 v0.1.5 的同语种实拍图，英文会话使
 test('两种语言各有八项卖点，并明示网络实测的范围', () => {
   const headline = html.match(/<h1 lang="zh">(.+?)<\/h1>/)[1].replaceAll(/<\/?span>/g, '');
   assert.equal(headline, 'Claude Science 不能用，不好用，我们绝不坐视不管');
+  const intro = html.match(/<section class="intro">([\s\S]*?)<\/section>/)[1];
+  assert.ok(intro.includes('<p lang="zh">不反人性，为科研工作者做点实事</p>'));
+  assert.ok(intro.includes('<p lang="en">Less friction. Real help for researchers.</p>'));
   const features = html.match(/<dl>([\s\S]*?)<\/dl>/)[1];
   const items = [...features.matchAll(/<dt>(.*?)<\/dt>/g)];
   assert.equal(items.length, 8);

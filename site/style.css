@@ -165,9 +165,6 @@ html:has(dialog[open]) { overflow: hidden }
   h1, h1[lang=zh] { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.23 }
   h1[lang=en] { font-size: clamp(26px, 7.8vw, 40px) }
   .intro p { margin-top: 18px; max-width: 22em }
-  .intro p[lang=zh] { max-width: 22em }
-  .intro p[lang=zh] span { display: block }
-  .intro p[lang=en] br { display: none }
   .actions { gap: 9px; margin-top: 24px }
   .button { font-size: 15px; gap: 7px; padding-inline: 15px }
   .tabs { gap: 0; margin-bottom: 16px }
