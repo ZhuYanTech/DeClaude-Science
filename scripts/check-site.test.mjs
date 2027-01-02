@@ -44,9 +44,20 @@ test('中英文展示分别使用 v0.1.5 的同语种实拍图，英文会话使
   }
 });
 
+test('首页标题、导航和安装指南一致，语言直接点选', () => {
+  const nav = html.match(/<nav>([\s\S]*?)<\/nav>/)[1];
+  assert.doesNotMatch(nav, /#workbench|工作台|Workbench/);
+  const guide = html.match(/<section class="section" id="install">\s*<h2>(.*?)<\/h2>/)[1];
+  assert.match(guide, /安装指南/);
+  assert.match(guide, /Installation guide/);
+  assert.ok(nav.includes(`href="#install">${guide}</a>`));
+  assert.ok(html.includes('<h1 lang="zh">Claude Science 不能用不好用<span>我们绝不坐视不管</span></h1>'));
+  assert.doesNotMatch(html, /<select\b/);
+  assert.deepEqual([...html.matchAll(/type="radio" name="language" value="(\w+)"/g)].map(m => m[1]),
+    ['auto', 'zh', 'en']);
+});
+
 test('两种语言各有八项卖点，并明示网络实测的范围', () => {
-  const headline = html.match(/<h1 lang="zh">(.+?)<\/h1>/)[1].replaceAll(/<\/?span>/g, '');
-  assert.equal(headline, 'Claude Science 不能用，不好用，我们绝不坐视不管');
   const intro = html.match(/<section class="intro">([\s\S]*?)<\/section>/)[1];
   assert.ok(intro.includes('<p lang="zh">不反人性，为科研工作者做点实事</p>'));
   assert.ok(intro.includes('<p lang="en">Less friction. Real help for researchers.</p>'));
@@ -68,11 +79,11 @@ test('跟随首选语言，记住手动选择，切回自动后响应系统语�
   function load(language) {
     const events = {};
     const on = (name, action) => { events[name] = action; };
-    const select = {addEventListener: on, options: [{}]};
+    const group = {addEventListener: on, elements: ['auto', 'zh', 'en'].map(value => ({value}))};
     const navigator = {languages: [language, 'zh-CN']};
     const document = {
       documentElement: {}, addEventListener: on, querySelector: () => ({}),
-      getElementById: () => select, dispatchEvent() {}
+      getElementById: () => group, dispatchEvent() {}
     };
     const localStorage = {
       getItem: key => storage.get(key), setItem: (key, val) => storage.set(key, val),
@@ -82,6 +93,7 @@ test('跟随首选语言，记住手动选择，切回自动后响应系统语�
     events.DOMContentLoaded();
     return {
       lang: () => document.documentElement.lang,
+      checked: () => group.elements.filter(option => option.checked).map(option => option.value),
       choose: value => events.change({target: {value}}),
       changeSystem(value) { navigator.languages[0] = value; events.languagechange(); }
     };
@@ -91,9 +103,15 @@ test('跟随首选语言，记住手动选择，切回自动后响应系统语�
   load('zh-CN').choose('en');
   const page = load('zh-CN');
   assert.equal(page.lang(), 'en');
+  assert.deepEqual(page.checked(), ['en']);
   page.choose('auto');
+  assert.deepEqual(page.checked(), ['auto']);
   assert.equal(page.lang(), 'zh-Hans');
   page.changeSystem('en-US');
   assert.equal(page.lang(), 'en');
   assert.equal(storage.size, 0);
+  page.choose('zh');
+  page.changeSystem('fr-FR');
+  assert.equal(page.lang(), 'zh-Hans');
+  assert.deepEqual(page.checked(), ['zh']);
 });

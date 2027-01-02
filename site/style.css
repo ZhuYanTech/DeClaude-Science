@@ -15,9 +15,9 @@
 body, h1, h2, h3, p, figure, ol { margin: 0 }
 a { color: inherit; text-decoration: none }
 a:hover, summary:hover { color: var(--accent) }
-button, select, summary { font: inherit; color: inherit; cursor: pointer }
+button, summary { font: inherit; color: inherit; cursor: pointer }
 button { background: none; padding: 0; border: 0 }
-:focus-visible, .language:focus-within { outline: 2px solid #176e8c; outline-offset: 4px }
+:focus-visible, .language input:focus-visible + span { outline: 2px solid #176e8c; outline-offset: 2px }
 svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round }
 img { display: block; width: 100% }
 header { border-bottom: 1px solid #e6e3db }
@@ -29,10 +29,34 @@ header { border-bottom: 1px solid #e6e3db }
 .brand { font: 600 25px/1 var(--serif); letter-spacing: -1px; gap: 11px; margin-right: auto; white-space: nowrap }
 .brand img { width: 34px }
 nav { gap: 32px }
-.language { position: relative; gap: 7px; padding: 8px 0; font-weight: 500 }
-.language::before { content: ''; height: 20px; border-left: 1px solid var(--rule); margin-right: 22px }
-.language svg:last-of-type { width: 14px }
-.language select { position: absolute; inset: 0; width: 100%; opacity: 0 }
+.language {
+  margin: 0;
+  padding: 3px;
+  border: 1px solid #e5e2da;
+  border-radius: 24px;
+  background: #efede6;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.language legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.language label { position: relative }
+.language input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; opacity: 0 }
+.language label > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  min-height: 32px;
+  border-radius: 20px;
+}
+.language svg { width: 16px; height: 16px }
+.language label:hover > span { color: var(--ink) }
+.language input:checked + span { background: white; color: var(--ink); box-shadow: 0 1px 4px #41351f24 }
+.language input:checked + span svg { color: var(--accent) }
+.language .compact { display: none }
 .intro { text-align: center; position: relative; padding: clamp(50px, 4.5vw, 82px) 20px 0 }
 main { overflow: clip }
 .intro::before, .intro::after {
@@ -132,11 +156,11 @@ html:has(dialog[open]) { overflow: hidden }
 }
 @media (max-width: 890px) {
   header .bar { gap: 16px }
-  .language::before { margin-right: 6px }
+  .language label > span { padding-inline: 9px }
   nav { gap: 14px }
 }
 @media (max-width: 810px) {
-  nav, .language::before { display: none }
+  nav { display: none }
   .bar { min-height: 66px; gap: 16px }
   .intro { padding-top: 55px }
   h1, h1[lang=zh] { margin-inline: auto; font-size: clamp(34px, 6vw, 49px) }
@@ -145,6 +169,9 @@ html:has(dialog[open]) { overflow: hidden }
   .intro::before, .intro::after { top: -4vw; width: 34vw }
   .intro::before { left: -8% }
   .intro::after { right: -8% }
+  :root[lang=zh-Hans] .intro::before, :root[lang=zh-Hans] .intro::after {
+    mask-image: linear-gradient(to var(--inside), #000 41%, transparent 53%);
+  }
   .section { display: block; padding-top: 40px; margin-top: 56px }
   h2 { margin-bottom: 30px }
   .features dl { margin-top: 0; gap: 28px 5% }
@@ -157,14 +184,21 @@ html:has(dialog[open]) { overflow: hidden }
   .brand { font-size: 20px; gap: 8px; letter-spacing: -.8px }
   .brand img { width: 28px; height: 28px }
   .bar { font-size: 14px; gap: 12px }
-  .language { gap: 5px }
-  .language svg:first-child { width: 17px }
+  header .bar { gap: 8px }
+  .language { font-size: 13px; padding: 2px }
+  .language .wide, .language svg { display: none }
+  .language .compact { display: inline }
+  .language label > span { padding-inline: 7px; min-width: 36px }
   .intro { padding: 52px 16px 0 }
   .intro::before, .intro::after { width: 38vw; top: -7vw }
   .intro::before { left: -6% }
   .intro::after { right: -6% }
-  h1, h1[lang=zh] { font-size: clamp(28px, 8.5vw, 42px); line-height: 1.23 }
-  h1[lang=en] { font-size: clamp(26px, 7.8vw, 40px) }
+  h1[lang=en] { font-size: clamp(26px, 7.8vw, 40px); line-height: 1.23 }
+  h1[lang=zh] { font-size: min(6.4vw, 38px); line-height: 1.35 }
+  :root[lang=zh-Hans] .intro { padding-top: max(76px, 22vw) }
+  :root[lang=zh-Hans] .intro::before, :root[lang=zh-Hans] .intro::after {
+    mask-image: linear-gradient(to bottom, #000 66%, transparent 78%);
+  }
   .intro p { margin-top: 18px; max-width: 22em }
   .actions { gap: 9px; margin-top: 24px }
   .button { font-size: 15px; gap: 7px; padding-inline: 15px }
@@ -184,7 +218,10 @@ html:has(dialog[open]) { overflow: hidden }
   .section p, dd { font-size: 15px }
 }
 @media (max-width: 370px) {
-  .brand { font-size: 18px }
+  .brand { font-size: 17px; gap: 5px }
+  .brand img { width: 24px; height: 24px }
+  .language { font-size: 12px }
+  .language label > span { padding-inline: 5px; min-width: 32px }
   .tabs button { padding: 8px }
   .tabs svg, .button .arrow { display: none }
   .button { padding-inline: 11px; font-size: 14px }

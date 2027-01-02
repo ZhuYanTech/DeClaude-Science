@@ -18,10 +18,11 @@
     meta.content = lang === 'zh'
       ? '免登录打开本地项目，选择你常用的模型，在中英文科研工作台里对照原始数据核对分析结果。'
       : english.description;
-    const select = document.getElementById('language');
-    if (select) {
-      select.value = preference;
-      select.options[0].textContent = lang === 'zh' ? '跟随系统' : 'Follow system';
+    const group = document.getElementById('language');
+    if (group) {
+      for (const option of group.elements) {
+        option.checked = option.value === preference;
+      }
       document.dispatchEvent(new Event('localechange'));
     }
   }

@@ -23,26 +23,34 @@
     <div class="bar">
       <a href="#top" class="brand"><img width="34" height="34" src="./images/declaude.png" alt="">DeClaude Science</a>
       <nav>
-        <a href="#workbench"><span lang="zh">工作台</span><span lang="en">Workbench</span></a>
         <a href="#features"><span lang="zh">核心功能</span><span lang="en">Features</span></a>
-        <a href="#install"><span lang="zh">安装指南</span><span lang="en">Installation</span></a>
+        <a href="#install"><span lang="zh">安装指南</span><span lang="en">Installation guide</span></a>
         <a href="#faq"><span lang="zh">常见问题</span><span lang="en">FAQ</span></a>
       </nav>
-      <label class="language">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M2.5 12h19"/></svg>
-        <span lang="zh">中文</span><span lang="en">English</span>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 6 4.5 4.5L12.5 6"/></svg>
-        <select id="language" aria-label="Language / 语言">
-          <option value="auto">Follow system</option>
-          <option value="zh">简体中文</option>
-          <option value="en">English</option>
-        </select>
-      </label>
+      <fieldset class="language" id="language">
+        <legend><span lang="zh">页面语言</span><span lang="en">Page language</span></legend>
+        <label>
+          <input type="radio" name="language" value="auto" checked>
+          <span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3M8 21h8"/></svg>
+            <span lang="zh"><span class="wide">跟随系统</span><span class="compact">自动</span></span>
+            <span lang="en"><span class="wide">System</span><span class="compact">Auto</span></span>
+          </span>
+        </label>
+        <label>
+          <input type="radio" name="language" value="zh" aria-label="简体中文">
+          <span>中文</span>
+        </label>
+        <label>
+          <input type="radio" name="language" value="en" aria-label="English">
+          <span><span class="wide">English</span><span class="compact">EN</span></span>
+        </label>
+      </fieldset>
     </div>
   </header>
   <main>
     <section class="intro">
-      <h1 lang="zh">Claude Science <span>不能用，不好用，</span><span>我们绝不坐视不管</span></h1>
+      <h1 lang="zh">Claude Science 不能用不好用<span>我们绝不坐视不管</span></h1>
       <h1 lang="en">When Claude Science <span>lets you down,</span> <span>we won’t stand by.</span></h1>
       <p lang="zh">不反人性，为科研工作者做点实事</p>
       <p lang="en">Less friction. Real help for researchers.</p>
@@ -143,7 +151,7 @@
     </section>
 
     <section class="section" id="install">
-      <h2><span lang="zh">开始第一次分析</span><span lang="en">Your first analysis</span></h2>
+      <h2><span lang="zh">安装指南</span><span lang="en">Installation guide</span></h2>
       <div>
         <ol>
           <li>
